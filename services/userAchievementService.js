@@ -60,7 +60,7 @@ export class UserAchievementService {
   /**
    * Obtiene todos los logros con el progreso del usuario.
    * Un usuario sin acceso Premium recibe los logros premium bloqueados (`isAccessible: false`, progreso por defecto) y
-   * sin título, descripción ni reglas: solo `_id`, `tier`, `imageUrl` e `isActive`.
+   * sin descripción ni reglas: solo `_id`, `tier`, `title`, `imageUrl` e `isActive`.
    * @param {string} userId - ID del usuario
    * @param {Object} pagination - Opciones de paginación
    * @returns {Promise<SuccessResponseModel|ErrorResponseModel>} Respuesta con los logros y el progreso del usuario
@@ -120,7 +120,7 @@ export class UserAchievementService {
    * Obtiene el progreso del usuario en un logro específico.
    * Un usuario sin acceso Premium ve un logro premium con el progreso por defecto, sin importar lo que haya guardado
    * (progreso o finalización silenciosa): la puerta de acceso vive acá y no depende del middleware de la ruta.
-   * En ese caso el logro viaja sin título, descripción ni reglas (solo `_id`, `tier`, `imageUrl` e `isActive`).
+   * En ese caso el logro viaja sin descripción ni reglas (solo `_id`, `tier`, `title`, `imageUrl` e `isActive`).
    * @param {string} userId - ID del usuario
    * @param {string} achievementId - ID del logro
    * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con el progreso del usuario
