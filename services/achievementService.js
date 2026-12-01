@@ -55,15 +55,6 @@ const TRANSACTION_COMMIT_MAX_TIME_MS = 10_000;
 class EditBudgetExceededError extends Error {}
 
 /**
- * Indica si el error de Mongo es "este servidor no admite transacciones" (mongod suelto, sin replica set).
- * @param {Error} error
- * @returns {boolean}
- */
-function isTransactionsUnsupportedError(error) {
-  return error?.codeName === 'IllegalOperation' && /replica set|mongos|transaction numbers/i.test(error.message ?? '');
-}
-
-/**
  * Servicio para gestionar plantillas globales de logros (solo administradores)
  */
 export class AchievementService {
@@ -258,7 +249,7 @@ export class AchievementService {
    * limita el INICIO de cada intento: un `updateMany` largo o los reintentos del commit del driver no quedan acotados
    * por ella. Esta fase no comparte presupuesto con `completeReachedTarget`: ese solo
    * corre cuando NO hubo reinicio, es decir, cuando no hubo transacción.
-   * Si el servidor no admite transacciones se registra un error y se relanza (no hay alternativa sin transacción).
+   * Si el servidor no admite transacciones el error se relanza (no hay alternativa sin transacción).
    * Guardado optimista: solo gana quien edita sobre la versión que leyó (`updatedAt`). Los logros importados o migrados
    * pueden no tener `updatedAt`: en ese caso la guarda exige que siga sin existir. Si la guarda no coincide no se
    * escribe nada.
@@ -295,14 +286,6 @@ export class AchievementService {
         { maxCommitTimeMS: TRANSACTION_COMMIT_MAX_TIME_MS }
       );
       return outcome;
-    } catch (error) {
-      if (isTransactionsUnsupportedError(error)) {
-        console.error(
-          'La edición de logros que cambia el evento o las condiciones requiere una base con replica set (transacciones): el servidor actual no las admite.',
-          error
-        );
-      }
-      throw error;
     } finally {
       await session.endSession();
     }
