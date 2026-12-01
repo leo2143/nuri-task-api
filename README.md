@@ -90,7 +90,7 @@ Celebramos tus progresos y te acompañamos en el camino, con mensajes cálidos y
 
 **🎨 Moodboards**
 
-- Imágenes y frases inspiracionales
+- Imágenes inspiracionales
 - Vinculación con metas
 - Gestión dinámica de contenido
 

@@ -49,15 +49,6 @@ const moodboardSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
-    // COMENTADO: Funcionalidad de frases pendiente de definir
-    // phrases: [
-    //   {
-    //     phrase: {
-    //       type: String,
-    //       trim: true,
-    //     },
-    //   },
-    // ],
   },
   {
     timestamps: true,
