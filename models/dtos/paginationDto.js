@@ -54,7 +54,7 @@ export class PaginationDto {
   /**
    * Aplica condición del cursor al query de MongoDB.
    * El sort del find tiene que ser `{ _id }` con el mismo sortOrder.
-   * @param {Object} query - Query object existente
+   * @param {Object} query - Query de MongoDB existente
    * @param {string} sortOrder - Orden de clasificación ('asc' o 'desc')
    * @returns {Object} Query con cursor agregado
    */

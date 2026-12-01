@@ -32,7 +32,7 @@ const swaggerFile = JSON.parse(readFileSync(new URL('../swagger_output.json', im
    * Configura todas las rutas de la API, middlewares globales y manejo de errores
  */
 export const setupRoutes = app => {
-  // Health check endpoint
+  // Endpoint de health check
   app.get('/health', healthCheck);
 
   app.get('/', (req, res) => {
