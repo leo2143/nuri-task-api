@@ -8,7 +8,7 @@ import {
 import { UserServiceHelpers } from './helpers/userServiceHelpers.js';
 import { ErrorHandler } from './helpers/errorHandler.js';
 import { MoodboardService } from './moodboardService.js';
-import { GoogleLoginDto } from '../models/dtos/auth/index.js';
+import { GoogleLoginDto } from '../models/dtos/googleAuth/index.js';
 import { syncUserTimezoneBestEffort } from './helpers/userTimezoneSync.js';
 import dotenv from 'dotenv';
 

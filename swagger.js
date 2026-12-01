@@ -60,7 +60,7 @@ const endpointsFiles = [
   './controllers/moodboard/routes.js',
   './controllers/achievements/routes.js',
   './controllers/cloudinary/routes.js',
-  './controllers/auth/routes.js',
+  './controllers/googleAuth/routes.js',
   './controllers/admin/routes.js',
 ];
 

@@ -10,7 +10,7 @@ import { setupCronRoutes } from '../controllers/cron/routes.js';
 import { setupNotificationRoutes } from '../controllers/notifications/routes.js';
 import { setupSubscriptionRoutes } from '../controllers/subscription/routes.js';
 import { setupWebhookRoutes } from '../controllers/webhooks/routes.js';
-import { setupAuthRoutes } from '../controllers/auth/routes.js';
+import { setupGoogleAuthRoutes } from '../controllers/googleAuth/routes.js';
 import { setupAdminDemoRoutes } from '../controllers/admin/routes.js';
 import { notFoundHandler, errorHandler, healthCheck } from '../middlewares/errorMiddleware.js';
 import { fileURLToPath } from 'url';
@@ -40,7 +40,7 @@ export const setupRoutes = app => {
     res.sendFile(indexPath);
   });
 
-  setupAuthRoutes(app);
+  setupGoogleAuthRoutes(app);
   setupTodoRoutes(app);
   setupUserRoutes(app);
   setupGoalRoutes(app);
