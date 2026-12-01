@@ -22,7 +22,7 @@ import {
 import mongoose from 'mongoose';
 import chalk from 'chalk';
 
-const POPULATE_USER_FIELDS = 'name email avatar';
+const POPULATE_USER_FIELDS = 'name email';
 // Completar a todos los usuarios tras bajar un objetivo corre dentro del PUT del admin (Vercel: maxDuration = 60 s):
 // se hace por tandas y con un presupuesto de tiempo; lo que no alcanza se completa con el próximo evento del usuario.
 const COMPLETION_BATCH_SIZE = 200;

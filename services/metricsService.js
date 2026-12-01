@@ -15,7 +15,7 @@ import { describeStreakTransition } from './helpers/streakDays.js';
 import { PREMIUM_ACCESS_USER_SELECT, hasPremiumAccess, partitionByPremiumVisibility } from './helpers/premiumAccess.js';
 import chalk from 'chalk';
 
-const POPULATE_USER_FIELDS = 'name email avatar timezone';
+const POPULATE_USER_FIELDS = 'name email timezone';
 const DUPLICATE_KEY_ERROR_CODE = 11000;
 // Errores del driver que garantizan que la escritura nunca llegó al servidor: son los únicos que se reintentan
 const UNSENT_WRITE_ERROR_NAMES = new Set([
