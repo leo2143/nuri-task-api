@@ -1,5 +1,5 @@
-import User from '../../../models/userModel.js';
-import { DEFAULT_TIMEZONE, canonicalTimeZone } from '../../../services/helpers/dateTime.js';
+import User from '../../models/userModel.js';
+import { DEFAULT_TIMEZONE, canonicalTimeZone } from '../helpers/dateTime.js';
 
 /**
  * Clave de grupo de la zona de producto (ART). `Intl` puede resolverla con otra grafía que `DEFAULT_TIMEZONE`

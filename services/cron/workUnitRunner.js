@@ -1,7 +1,7 @@
 import chalk from 'chalk';
-import JobRun, { JOB_RUN_RETENTION_MS, MAX_UNIT_ATTEMPTS } from '../../../models/jobRunModel.js';
-import User from '../../../models/userModel.js';
-import { ScheduledNotificationService } from '../../../services/scheduledNotificationService.js';
+import JobRun, { JOB_RUN_RETENTION_MS, MAX_UNIT_ATTEMPTS } from '../../models/jobRunModel.js';
+import User from '../../models/userModel.js';
+import { ScheduledNotificationService } from '../scheduledNotificationService.js';
 import { buildGroupUserFilter } from './timezoneGroups.js';
 
 /** Una corrida `claimed` más vieja que esto se considera abandonada (la función murió) y otra invocación la retoma. */

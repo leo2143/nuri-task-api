@@ -821,7 +821,7 @@ Ninguna de estas rompe el Quality Gate actual de Sonar. Son deuda de diseño, no
 | ¿Cookie / JWT? | `middlewares/authCookie.js`, `authMiddleware.js`, `services/helpers/userServiceHelpers.js` |
 | ¿Premium? | `middlewares/subscriptionMiddleware.js`, `services/subscriptionService.js` |
 | ¿Webhook MP? | `controllers/webhooks/webhookController.js` |
-| ¿Cron? | `controllers/cron/`, `services/scheduledNotificationService.js`, `vercel.json` |
+| ¿Cron? | `controllers/cron/`, `services/cron/`, `services/scheduledNotificationService.js`, `vercel.json` |
 | ¿Emails? | `services/emailService.js`, `resources/mail-template*.html` |
 | ¿Cloudinary server-side? | `config/cloudinary.js`, `services/cloudinaryService.js`, `services/helpers/cloudinaryHelper.js` |
 | ¿Errores de Mongoose? | `services/helpers/errorHandler.js` |

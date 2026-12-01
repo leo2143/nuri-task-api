@@ -1,6 +1,6 @@
 import { JOB_REGISTRY } from './jobRegistry.js';
-import { GLOBAL_TIMEZONE_KEY, runWorkUnit } from './support/workUnitRunner.js';
-import { PRODUCT_TIMEZONE_KEY, fetchTimezoneGroups } from './support/timezoneGroups.js';
+import { GLOBAL_TIMEZONE_KEY, runWorkUnit } from '../../services/cron/workUnitRunner.js';
+import { PRODUCT_TIMEZONE_KEY, fetchTimezoneGroups } from '../../services/cron/timezoneGroups.js';
 import { canonicalTimeZone, isValidTimeZone, toLocalYmd } from '../../services/helpers/dateTime.js';
 import {
   SuccessResponseModel,
@@ -62,7 +62,7 @@ export class CronController {
  * @param {string} jobName
  * @param {Object} job
  * @param {string} [requestedTimezone] - Zona ya validada; por defecto la de producto
- * @returns {Promise<import('./support/workUnitRunner.js').WorkUnit>}
+ * @returns {Promise<import('../../services/cron/workUnitRunner.js').WorkUnit>}
  */
 async function buildManualUnit(jobName, job, requestedTimezone) {
   const now = new Date();

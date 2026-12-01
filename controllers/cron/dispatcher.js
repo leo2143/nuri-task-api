@@ -1,8 +1,8 @@
 import chalk from 'chalk';
 import { JOB_REGISTRY } from './jobRegistry.js';
 import JobRun, { MAX_UNIT_ATTEMPTS } from '../../models/jobRunModel.js';
-import { GLOBAL_TIMEZONE_KEY, LEASE_MS, runWorkUnit } from './support/workUnitRunner.js';
-import { fetchTimezoneGroups } from './support/timezoneGroups.js';
+import { GLOBAL_TIMEZONE_KEY, LEASE_MS, runWorkUnit } from '../../services/cron/workUnitRunner.js';
+import { fetchTimezoneGroups } from '../../services/cron/timezoneGroups.js';
 import { getZonedParts, toLocalYmd } from '../../services/helpers/dateTime.js';
 import { BadRequestResponseModel, ErrorResponseModel, SuccessResponseModel } from '../../models/responseModel.js';
 
@@ -84,10 +84,10 @@ function isFirstHourAfterSkippedHour(timeZone, localHour, dispatchInstant) {
  * la hora local en `dispatchInstant` es la del job o, cuando el horario de verano salta justo esa hora (p. ej.
  * 00:00 en America/Santiago), si es la primera hora local que existe después del hueco; no hay recuperación de
  * otras horas perdidas. La clave única del ledger evita duplicados. Los jobs globales, si la hora UTC coincide.
- * @param {Map<string, import('./support/timezoneGroups.js').TimezoneGroup>} groups
+ * @param {Map<string, import('../../services/cron/timezoneGroups.js').TimezoneGroup>} groups
  * @param {Date} dispatchInstant
  * @param {Date} now
- * @returns {import('./support/workUnitRunner.js').WorkUnit[]}
+ * @returns {import('../../services/cron/workUnitRunner.js').WorkUnit[]}
  */
 export function planWorkUnits(groups, dispatchInstant, now) {
   const units = [];
@@ -126,11 +126,11 @@ export function planWorkUnits(groups, dispatchInstant, now) {
  * revisa el día en curso de todas las zonas con UNA consulta indexada (`localDate` + `status`). Reclamarlas es
  * atómico y retoman desde el cursor guardado; una unidad que ya agotó MAX_UNIT_ATTEMPTS intentos no se vuelve a
  * planear; la clave única del ledger y la dedup por usuario evitan duplicados.
- * @param {Map<string, import('./support/timezoneGroups.js').TimezoneGroup>} groups
+ * @param {Map<string, import('../../services/cron/timezoneGroups.js').TimezoneGroup>} groups
  * @param {Date} dispatchInstant
  * @param {Date} now
- * @param {import('./support/workUnitRunner.js').WorkUnit[]} plannedUnits - Unidades nuevas de este tick (no se repiten)
- * @returns {Promise<import('./support/workUnitRunner.js').WorkUnit[]>}
+ * @param {import('../../services/cron/workUnitRunner.js').WorkUnit[]} plannedUnits - Unidades nuevas de este tick (no se repiten)
+ * @returns {Promise<import('../../services/cron/workUnitRunner.js').WorkUnit[]>}
  */
 export async function planRetryUnits(groups, dispatchInstant, now, plannedUnits) {
   const currentDateByZone = new Map([[GLOBAL_TIMEZONE_KEY, toLocalYmd(dispatchInstant, 'UTC')]]);
@@ -299,7 +299,7 @@ export class CronDispatcher {
    * Corre las unidades en orden hasta agotar el margen de tiempo. Las que no empiezan a tiempo no se reclaman, y
    * una unidad en curso corta entre lotes al llegar al mismo límite (queda `failed` con su cursor, y un tick
    * posterior del mismo día local la retoma).
-   * @param {import('./support/workUnitRunner.js').WorkUnit[]} units
+   * @param {import('../../services/cron/workUnitRunner.js').WorkUnit[]} units
    */
   static async #runUntilDeadline(units) {
     const startedAt = Date.now();
