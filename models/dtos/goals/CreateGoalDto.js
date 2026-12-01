@@ -34,7 +34,7 @@ export class CreateGoalDto extends BaseValidationDto {
   /**
    * @param {Object} data - Datos de la meta
    * @param {Object} [options]
-   * @param {string} [options.todayYmd] - Hoy (YYYY-MM-DD) del usuario; por defecto, hoy en la zona de producto
+   * @param {string} [options.todayYmd] - Fecha actual del usuario (YYYY-MM-DD); si no se envía, se usa la de Argentina
    */
   constructor(data, { todayYmd } = {}) {
     super(data);

@@ -135,7 +135,7 @@ export const optionalDueDateField = z
 /**
  * Fecha límite flotante que no puede estar antes de "hoy". Solo para DTOs de creación.
  * @param {Object} [options]
- * @param {string} [options.todayYmd] - Hoy (YYYY-MM-DD) para el usuario; por defecto, hoy en la zona de producto
+ * @param {string} [options.todayYmd] - Fecha actual del usuario (YYYY-MM-DD); si no se envía, se usa la de Argentina
  * @param {string} [options.message]
  */
 export function dueDateNotPastField({ todayYmd, message = DUE_DATE_PAST_MESSAGE } = {}) {
