@@ -102,7 +102,7 @@ export class AchievementService {
   }
 
   /**
-   * Obtiene lo que el formulario de administración puede elegir: eventos disparadores y las condiciones de cada uno
+   * Obtiene el catálogo de eventos disparadores y las condiciones permitidas por cada uno
    * @returns {SuccessResponseModel} Respuesta con `{ triggers: [{ triggerEvent, allowedConditions }], types }`
    */
   static getAchievementCatalog() {
@@ -110,8 +110,8 @@ export class AchievementService {
   }
 
   /**
-   * Cuenta los usuarios con progreso sin completar en un logro: a ellos les afecta (se les reinicia el progreso)
-   * un cambio de evento o de condiciones. El formulario de administración lo muestra antes de guardar.
+   * Cuenta los usuarios con progreso sin completar en un logro: son a quienes se les reinicia el progreso si cambia
+   * el evento disparador o las condiciones.
    * @param {string} achievementId - ID del logro
    * @returns {Promise<SuccessResponseModel|BadRequestResponseModel|NotFoundResponseModel|ErrorResponseModel>}
    *   Respuesta con `{ inProgressCount }`

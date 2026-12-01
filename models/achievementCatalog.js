@@ -46,7 +46,7 @@ export function buildDisallowedConditionsMessage(triggerEvent, disallowedKeys) {
 }
 
 /**
- * Respuesta de `GET /api/achievements/catalog`: lo que el formulario de administración puede elegir.
+ * Respuesta de `GET /api/achievements/catalog`: eventos disparadores, condiciones permitidas por evento, tipos y claves de condición.
  * @returns {{ triggers: Array<{ triggerEvent: string, allowedConditions: string[] }>, types: string[], conditionKeys: string[] }}
  */
 export function buildAchievementCatalog() {

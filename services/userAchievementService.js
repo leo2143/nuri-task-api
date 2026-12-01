@@ -459,7 +459,7 @@ export class UserAchievementService {
   /**
    * Completa filas de progreso y notifica solo las que ESTE llamado reclamó y no son silenciosas.
    * Una finalización silenciosa (premium de un usuario free) no cuenta como `notifiedAchievement` —así `goalService`
-   * sigue enviando el `goal_completed` aparte— ni aparece en `achievementsUnlocked` (que alimenta los toasts).
+   * sigue enviando el `goal_completed` aparte— ni aparece en `achievementsUnlocked`.
    * @private
    * @param {Array} rows - Filas de UserAchievement que alcanzaron el objetivo
    * @param {Map<string, Object>} achievementById - Logros por id (string)

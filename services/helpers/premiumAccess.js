@@ -17,7 +17,7 @@ export function hasPremiumAccess(user) {
 
 /**
  * Qué logros activos ve un usuario: los premium solo con acceso Premium. Un usuario free no los cuenta en ningún total;
- * `premiumLocked` (cuántos hay) alimenta la línea de invitación a Premium del cliente.
+ * `premiumLocked` informa cuántos quedan ocultos.
  * @param {Array<{tier: string}>} activeAchievements - Logros activos
  * @param {boolean} isPremium
  * @returns {{visibleAchievements: Array, premiumLocked: number}} `premiumLocked` es 0 para un usuario Premium
@@ -30,7 +30,7 @@ export function partitionByPremiumVisibility(activeAchievements, isPremium) {
 }
 
 /**
- * Vista de un logro premium bloqueado para un usuario free: solo lo que hace falta para dibujar la tarjeta.
+ * Vista de un logro premium bloqueado para un usuario free: solo los campos mínimos para identificarlo.
  * Es una lista blanca (no una lista negra) para que un campo nuevo del modelo no se filtre sin querer: el título es lo
  * único de contenido que sale; la descripción y las reglas del logro no salen del servidor.
  * @param {{_id: *, tier: string, title?: string, imageUrl?: string, isActive?: boolean}} achievement - Logro como objeto plano (lean o `toObject()`)

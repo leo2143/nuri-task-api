@@ -227,7 +227,7 @@ export class GoalService {
   /**
    * Registra métricas y dispara el logro al completar una meta.
    * Idempotente por goalId: un segundo cierre no infla métricas ni logros.
-   * Si el click desbloqueó un logro, no apila toast de meta completada.
+   * Si el cierre desbloqueó un logro notificado, no envía la notificación de meta completada.
    * @private
    * @param {string} userId
    * @param {string} goalId
