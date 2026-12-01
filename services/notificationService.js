@@ -93,7 +93,7 @@ export class NotificationService {
   }
 
   /**
-   * Borra tipos cron del inbox de un usuario para poder re-disparar el job.
+   * Borra del inbox de un usuario las notificaciones de los tipos cron indicados.
    */
   static async deleteCronTypesForUser(userId, types) {
     try {

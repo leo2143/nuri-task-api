@@ -679,7 +679,7 @@ export class GoalService {
    * @param {string} [query.excludeCompleted] - 'true' para omitir las metas completadas
    * @param {string} [query.excludeRelatedTo] - ID de una meta; se omiten ella, sus ancestros y sus descendientes
    * @returns {Promise<SuccessResponseModel|BadRequestResponseModel|ErrorResponseModel>} Respuesta con lista catalog de metas
-   * (lista vacía = 200 con [], nunca 404). Utilizado para selects
+   * (lista vacía = 200 con [], nunca 404)
    */
   static async getCatalogGoals(userId, query = {}) {
     try {

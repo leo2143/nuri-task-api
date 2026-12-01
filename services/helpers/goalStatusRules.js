@@ -7,7 +7,6 @@ export const COMPLETED_GOAL_STATUS_MESSAGE =
 
 /**
  * Indica si el cambio de status es una reapertura (completed -> active).
- * Esa transición solo se resuelve delegando en GoalService.reopenGoal, nunca con una escritura directa del campo.
  * @param {string} currentStatus
  * @param {string} nextStatus
  * @returns {boolean}

@@ -458,8 +458,8 @@ export class UserAchievementService {
 
   /**
    * Completa filas de progreso y notifica solo las que ESTE llamado reclamó y no son silenciosas.
-   * Una finalización silenciosa (premium de un usuario free) no cuenta como `notifiedAchievement` —así `goalService`
-   * sigue enviando el `goal_completed` aparte— ni aparece en `achievementsUnlocked`.
+   * Una finalización silenciosa (premium de un usuario free) no cuenta como `notifiedAchievement`
+   * ni aparece en `achievementsUnlocked`.
    * @private
    * @param {Array} rows - Filas de UserAchievement que alcanzaron el objetivo
    * @param {Map<string, Object>} achievementById - Logros por id (string)
@@ -625,7 +625,7 @@ export class UserAchievementService {
    * por el mismo reclamo y la misma notificación que un evento. Un logro inactivo no completa a nadie.
    * Corre por tandas de `COMPLETION_BATCH_SIZE`, en rondas de `COMPLETION_CONCURRENCY` filas (reclamo + notificación), y
    * se corta al agotar `COMPLETION_TIME_BUDGET_MS` contado desde el inicio del PUT (límite de 60 s).
-   * Las filas que quedan sin completar se completan con el próximo evento que le cuente progreso al usuario (`_checkAndCompleteAchievements` revisa `currentCount >= targetCount` de toda fila no completada).
+   * Las filas que quedan sin completar se completan con el próximo evento que le cuente progreso al usuario.
    * Con `sameWindow` `currentCount` es el conteo de la ÚLTIMA franja (no se limpia): solo completan las filas cuya
    * franja guardada es la vigente de su usuario; una franja vieja con muchos eventos no cuenta.
    * Es un efecto posterior a la edición: un fallo se registra y no deshace el cambio ya guardado.

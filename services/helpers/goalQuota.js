@@ -6,7 +6,7 @@ import { hasPremiumAccess, PREMIUM_ACCESS_USER_SELECT } from './premiumAccess.js
 export const FREE_GOALS_LIMIT = 6;
 
 /**
- * Cupo de metas de un usuario. Es la única regla de límite: la usan `createGoal` (403) y `GET /api/goals/quota`.
+ * Cupo de metas de un usuario. Es la única regla de límite de metas.
  * @param {string} userId - ID del usuario
  * @returns {Promise<{limit: number|null, used: number, canCreate: boolean}>} `limit` es null si el acceso es Premium
  */

@@ -110,8 +110,7 @@ export class AchievementService {
   }
 
   /**
-   * Cuenta los usuarios con progreso sin completar en un logro: son a quienes se les reinicia el progreso si cambia
-   * el evento disparador o las condiciones.
+   * Cuenta los usuarios con progreso sin completar en un logro
    * @param {string} achievementId - ID del logro
    * @returns {Promise<SuccessResponseModel|BadRequestResponseModel|NotFoundResponseModel|ErrorResponseModel>}
    *   Respuesta con `{ inProgressCount }`

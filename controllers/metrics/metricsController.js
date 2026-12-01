@@ -43,7 +43,7 @@ export class MetricsController {
   }
 
   /**
-   * Verifica y actualiza las rachas del usuario
+   * Verifica el estado de las rachas del usuario (no modifica datos)
    * @param {Object} req - Objeto request de Express
    * @param {Object} res - Objeto response de Express
    * @returns {Promise<void>} No retorna valor, envía respuesta HTTP

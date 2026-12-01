@@ -165,7 +165,6 @@ export class GoalController {
    * @param {Object} req.query - Query params (excludeCompleted, excludeRelatedTo)
    * @param {Object} res - Objeto response de Express
    * @returns {Promise<void>} No retorna valor, envía respuesta HTTP
-   * Útilizado para selects
    */
   static async getCatalogGoals(req, res) {
     const userId = req.userId;
