@@ -241,7 +241,6 @@ Timestamps automáticos. Índice sparse en `subscription.mercadoPagoId` (el webh
 | Campo | Tipo | Notas |
 |-------|------|-------|
 | title, description | String | |
-| comments[] | `{ text, author, date }` | |
 | completed, isLocked | Boolean | Al completar → `isLocked = true` |
 | completedAt | Date | null | Hora del servidor en que se reclamó la completación. Las tareas legacy y las pendientes tienen `null` (sin backfill) |
 | userId, GoalId | ObjectId | GoalId puede ser null |
@@ -389,7 +388,6 @@ No se usa `skip/limit` (página 3 = escanear 2 páginas). Se usa el `_id` del ú
 | PUT | `/api/todos/:id` | JWT | TodoController.updateTodo |
 | PATCH | `/api/todos/:id/state` | JWT | TodoController.updateTodoState |
 | DELETE | `/api/todos/:id` | JWT | TodoController.deleteTodo |
-| POST | `/api/todos/:id/comments` | JWT | TodoController.addCommentToTodo |
 | GET | `/api/goals` | JWT | GoalController.getAllGoals |
 | GET | `/api/goals/catalogs` | JWT | GoalController.getCatalogGoals |
 | GET | `/api/goals/active` | JWT | GoalController.getActiveGoals |

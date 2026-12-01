@@ -275,7 +275,6 @@ GET    /api/todos/:id               # Obtener tarea
 POST   /api/todos                   # Crear tarea
 PUT    /api/todos/:id               # Actualizar tarea
 DELETE /api/todos/:id               # Eliminar tarea
-POST   /api/todos/:id/comments      # Agregar comentario
 ```
 
 **Filtros disponibles en `GET /api/todos`:**
@@ -298,7 +297,6 @@ GET    /api/goals                   # Listar metas (con filtros)
 POST   /api/goals                   # Crear meta
 PUT    /api/goals/:id               # Actualizar meta
 DELETE /api/goals/:id               # Eliminar meta
-POST   /api/goals/:id/comments      # Agregar comentario
 ```
 
 **Filtros disponibles en `GET /api/goals`:**

@@ -10,13 +10,7 @@ import {
   ForbiddenResponseModel,
 } from '../models/responseModel.js';
 import { SuccessResponseModel, CreatedResponseModel } from '../models/responseModel.js';
-import {
-  CreateTodoDto,
-  UpdateTodoDto,
-  UpdateTodoStateDto,
-  TodoFilterDto,
-  AddCommentDto,
-} from '../models/dtos/todo/index.js';
+import { CreateTodoDto, UpdateTodoDto, UpdateTodoStateDto, TodoFilterDto } from '../models/dtos/todo/index.js';
 import { ErrorHandler } from './helpers/errorHandler.js';
 import { findOwnedGoal } from './helpers/goalOwnership.js';
 import { runWithOneRetry } from './helpers/runWithOneRetry.js';
@@ -483,49 +477,6 @@ export class TodoService {
       return new SuccessResponseModel(results, `Tareas con prioridad ${priority} obtenidas correctamente`, 200, meta);
     } catch (error) {
       return ErrorHandler.handleDatabaseError(error, 'obtener tareas por prioridad');
-    }
-  }
-  //TODO: los comentarios ya no van a ir dentro de la app, eliminarlos
-  /**
-   * Agrega un comentario a una tarea del usuario autenticado
-   * @param {string} todoId - ID de la tarea
-   * @param {Object} commentData - Datos del comentario
-   * @param {string} commentData.text - Texto del comentario (requerido)
-   * @param {string} userId - ID del usuario autenticado
-   * @param {string} authorName - Nombre del usuario del token
-   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con la tarea
-   * actualizada o error
-   */
-  static async addCommentToTodo(todoId, commentData, userId, authorName) {
-    try {
-      if (!authorName || typeof authorName !== 'string' || authorName.trim().length < 2) {
-        return new BadRequestResponseModel('No se pudo determinar el autor del comentario');
-      }
-
-      const commentDto = new AddCommentDto(commentData);
-      const validation = commentDto.validate();
-
-      if (!validation.isValid) {
-        return new BadRequestResponseModel(validation.errors.join(', '));
-      }
-
-      const todo = await Todo.findOne({ _id: todoId, userId });
-
-      if (!todo) {
-        return new NotFoundResponseModel('No se encontró la tarea con el id: ' + todoId);
-      }
-
-      const newComment = {
-        ...commentDto.toPlainObject(),
-        author: authorName.trim(),
-      };
-      todo.comments.push(newComment);
-
-      await todo.save();
-
-      return new SuccessResponseModel(todo, 'Comentario agregado correctamente');
-    } catch (error) {
-      return ErrorHandler.handleDatabaseError(error, 'agregar comentario');
     }
   }
 }

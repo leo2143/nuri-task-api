@@ -364,53 +364,6 @@
         ]
       }
     },
-    "/api/todos/{id}/comments": {
-      "post": {
-        "tags": [
-          "Todos"
-        ],
-        "summary": "Agrega un comentario a una tarea",
-        "description": "",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "type": "string",
-            "description": "ID de la tarea"
-          },
-          {
-            "name": "body",
-            "in": "body",
-            "description": "Datos del comentario",
-            "required": true,
-            "schema": {
-              "type": "object",
-              "properties": {
-                "text": {
-                  "type": "string",
-                  "example": "Revisar validación"
-                },
-                "author": {
-                  "type": "string",
-                  "example": "Juan Pérez"
-                }
-              }
-            }
-          }
-        ],
-        "responses": {
-          "500": {
-            "description": "Internal Server Error"
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ]
-      }
-    },
     "/api/users/login": {
       "post": {
         "tags": [
