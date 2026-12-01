@@ -202,10 +202,7 @@ export class UserService {
         }
       );
 
-      const userResponse = updatedUser.toObject();
-      delete userResponse.password;
-      delete userResponse.resetPasswordToken;
-      delete userResponse.resetPasswordExpires;
+      const userResponse = UserServiceHelpers.sanitizeUser(updatedUser);
 
       return new SuccessResponseModel(userResponse, 'Foto de perfil actualizada correctamente');
     } catch (error) {
@@ -240,10 +237,7 @@ export class UserService {
       // Eliminar de Cloudinary DESPUÉS
       await CloudinaryHelper.deleteImage(oldImageUrl);
 
-      const userResponse = updatedUser.toObject();
-      delete userResponse.password;
-      delete userResponse.resetPasswordToken;
-      delete userResponse.resetPasswordExpires;
+      const userResponse = UserServiceHelpers.sanitizeUser(updatedUser);
 
       return new SuccessResponseModel(userResponse, 'Foto de perfil eliminada correctamente');
     } catch (error) {
@@ -529,15 +523,7 @@ export class UserService {
 
       const payload = UserServiceHelpers.createJWTPayload(user);
       const token = UserServiceHelpers.generateJWT(payload);
-      const userResponse = user.toObject();
-      userResponse.hasPassword = !!userResponse.password;
-      delete userResponse.password;
-      delete userResponse.resetPasswordToken;
-      delete userResponse.resetPasswordExpires;
-      delete userResponse.emailVerificationToken;
-      delete userResponse.emailVerificationExpires;
-      delete userResponse.subscription.endDate;
-      delete userResponse.subscription.startDate;
+      const userResponse = UserServiceHelpers.sanitizeAuthUser(user);
 
       return new SuccessResponseModel(
         {
@@ -862,13 +848,7 @@ export class UserService {
       const payload = UserServiceHelpers.createJWTPayload(user);
       const authToken = UserServiceHelpers.generateJWT(payload);
 
-      const userResponse = user.toObject();
-      userResponse.hasPassword = !!userResponse.password;
-      delete userResponse.password;
-      delete userResponse.resetPasswordToken;
-      delete userResponse.resetPasswordExpires;
-      delete userResponse.emailVerificationToken;
-      delete userResponse.emailVerificationExpires;
+      const userResponse = UserServiceHelpers.sanitizeAuthUser(user);
 
       console.log(chalk.green('✓ Email verificado para:', user.email));
       return new SuccessResponseModel({ token: authToken, user: userResponse }, 'Email verificado correctamente');

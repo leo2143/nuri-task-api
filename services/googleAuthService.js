@@ -113,17 +113,7 @@ export class GoogleAuthService {
       const payload = UserServiceHelpers.createJWTPayload(user);
       const token = UserServiceHelpers.generateJWT(payload);
 
-      const userResponse = user.toObject();
-      userResponse.hasPassword = !!userResponse.password;
-      delete userResponse.password;
-      delete userResponse.resetPasswordToken;
-      delete userResponse.resetPasswordExpires;
-      delete userResponse.emailVerificationToken;
-      delete userResponse.emailVerificationExpires;
-      if (userResponse.subscription) {
-        delete userResponse.subscription.endDate;
-        delete userResponse.subscription.startDate;
-      }
+      const userResponse = UserServiceHelpers.sanitizeAuthUser(user);
 
       return new SuccessResponseModel(
         {

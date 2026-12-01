@@ -90,4 +90,20 @@ export class UserServiceHelpers {
     delete plain.emailVerificationExpires;
     return plain;
   }
+
+  /**
+   * Como sanitizeUser, para respuestas de inicio de sesión: agrega `hasPassword` y quita las fechas de suscripción
+   */
+  static sanitizeAuthUser(user) {
+    if (!user) return user;
+    const hasPassword = Boolean(user.password);
+    const plain = this.sanitizeUser(user);
+    plain.hasPassword = hasPassword;
+    if (plain.subscription) {
+      plain.subscription = { ...plain.subscription };
+      delete plain.subscription.startDate;
+      delete plain.subscription.endDate;
+    }
+    return plain;
+  }
 }
