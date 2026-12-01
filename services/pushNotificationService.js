@@ -12,7 +12,7 @@ if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
   console.warn(chalk.yellow('VAPID keys no configuradas. Las notificaciones push no funcionarán.'));
 }
 
-// Tope por envío web-push: un endpoint colgado no frena el lote; el timeout cuenta como fallo transitorio
+// Tope por envío web-push
 const WEB_PUSH_TIMEOUT_MS = 8000;
 const WEB_PUSH_OPTIONS = { timeout: WEB_PUSH_TIMEOUT_MS };
 
@@ -102,7 +102,7 @@ export class PushNotificationService {
       const successful = results.filter(r => r.status === 'fulfilled').length;
       console.log(chalk.green(`[Push] Notificación enviada a ${successful}/${subscriptions.length} suscripciones del usuario ${userId}`));
 
-      // Limpiar suscripciones inválidas (410 Gone o 404); cualquier otro rechazo puede ser transitorio
+      // Limpiar suscripciones inválidas (410 Gone o 404)
       let transientFailure = false;
       for (let i = 0; i < results.length; i++) {
         if (results[i].status === 'rejected') {
@@ -125,7 +125,7 @@ export class PushNotificationService {
   }
 
   /**
-   * Envía una notificación a todos los usuarios suscritos (broadcast)
+   * Envía una notificación a todos los usuarios suscritos
    */
   static async sendNotificationToAll(payload) {
     if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) return;

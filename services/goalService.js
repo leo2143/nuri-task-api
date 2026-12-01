@@ -251,7 +251,6 @@ export class GoalService {
     }
     const streakResult = await MetricsService.afterActivityMetrics(userId, metricsResult.data);
 
-    // occurredAt y startedAt son del servidor: Meta Flash mide el primer cierre contra la creación de la meta
     const achievementResult = await UserAchievementService.processEvent('goal:completed', userId, null, {
       occurredAt: claimed.firstCompletedAt,
       startedAt: claimed.createdAt,
@@ -424,7 +423,6 @@ export class GoalService {
         return new BadRequestResponseModel(validation.errors.join(', '));
       }
 
-      // Early return: Verificar que la meta existe
       const currentGoal = await Goal.findOne({ _id: goalId, userId });
       if (!currentGoal) {
         return new NotFoundResponseModel('Meta no encontrada');
@@ -458,7 +456,6 @@ export class GoalService {
         }
       }
 
-      // completed -> active solo ocurre a través del servicio de reapertura (misma cascada y mismo sellado)
       if (isReopenTransition(currentGoal.status, cleanData.status)) {
         const { error: reopenError } = await this._reopenWithAncestors(goalId, userId);
         if (reopenError) {

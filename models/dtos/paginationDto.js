@@ -1,9 +1,6 @@
 import mongoose from 'mongoose';
 import { paginationSchema, validateZod } from './zodHelpers.js';
 
-/**
- * Cursor + limit. No tiene toPlainObject: los hijos usan toMongoQuery / applyCursorToQuery.
- */
 export class PaginationDto {
   static schema = paginationSchema;
 
@@ -28,7 +25,6 @@ export class PaginationDto {
   processPaginationResults(items) {
     const hasMore = items.length > this.limit;
     const results = hasMore ? items.slice(0, this.limit) : items;
-    // Solo generar nextCursor si hay más registros
     const nextCursor = hasMore && results.length > 0 ? results[results.length - 1]._id.toString() : null;
 
     return {
