@@ -265,7 +265,7 @@ Timestamps automáticos. Índice sparse en `subscription.mercadoPagoId` (el webh
 | totalTasks / completedTasks / progress | Number | `progress` = % de tareas |
 | userId, deleted_at | | Soft delete igual que todos |
 
-Métodos de instancia: `updateTaskCount()`, `updateSubGoalCount()`. Virtual `calculatedProgress`.
+Métodos de instancia: `updateTaskCount()`, `updateSubGoalCount()`. El progreso se calcula con `calculateGoalProgress`.
 
 **Por qué desnormalizar contadores.** Recalcular en cada listado con un `$lookup` + `$count` es más lento y más difícil de paginar. Se actualizan cuando cambia una tarea o una submeta (`runWithOneRetry` si falla el primer intento).
 

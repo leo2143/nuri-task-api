@@ -172,7 +172,7 @@ goalSchema.methods.updateTaskCount = async function () {
 
   this.totalTasks = tasks.length;
   this.completedTasks = tasks.filter(t => t.completed).length;
-  this.progress = this.calculatedProgress;
+  this.progress = calculateGoalProgress(this);
 };
 
 /**
@@ -187,17 +187,8 @@ goalSchema.methods.updateSubGoalCount = async function () {
 
   this.totalSubGoals = subGoals.length;
   this.completedSubGoals = subGoals.filter(g => g.status === 'completed').length;
-  this.progress = this.calculatedProgress;
+  this.progress = calculateGoalProgress(this);
 };
-
-/**
- * Calcula el progreso basado en tareas y submetas completadas
- * @virtual calculatedProgress
- * @returns {number} Progreso de 0 a 100
- */
-goalSchema.virtual('calculatedProgress').get(function () {
-  return calculateGoalProgress(this);
-});
 
 goalSchema.set('toJSON', { versionKey: false });
 goalSchema.set('toObject', { versionKey: false });

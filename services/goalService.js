@@ -340,7 +340,7 @@ export class GoalService {
       if (!goal) {
         return new NotFoundResponseModel('Meta no encontrada');
       }
-      goal.progress = goal.calculatedProgress;
+      goal.progress = calculateGoalProgress(goal);
       return new SuccessResponseModel(goal, 'Meta obtenida correctamente');
     } catch (error) {
       return ErrorHandler.handleDatabaseError(error, 'obtener meta');
