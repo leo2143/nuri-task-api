@@ -92,7 +92,7 @@ export class UserServiceHelpers {
   }
 
   /**
-   * Como sanitizeUser, para respuestas de inicio de sesión: agrega `hasPassword` y quita las fechas de suscripción
+   * Como sanitizeUser, para respuestas de inicio de sesión: agrega `hasPassword` y deja de la suscripción solo `isActive`
    */
   static sanitizeAuthUser(user) {
     if (!user) return user;
@@ -103,6 +103,7 @@ export class UserServiceHelpers {
       plain.subscription = { ...plain.subscription };
       delete plain.subscription.startDate;
       delete plain.subscription.endDate;
+      delete plain.subscription.mercadoPagoId;
     }
     return plain;
   }
