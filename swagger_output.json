@@ -13,7 +13,7 @@
       "description": "Gestión de usuarios y autenticación"
     },
     {
-      "name": "Auth",
+      "name": "Google Auth",
       "description": "Inicio de sesión con Google"
     },
     {
@@ -2551,7 +2551,7 @@
     "/api/auth/google": {
       "post": {
         "tags": [
-          "Auth"
+          "Google Auth"
         ],
         "summary": "Inicia sesión o registra con Google OAuth",
         "description": "",

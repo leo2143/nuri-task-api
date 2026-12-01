@@ -30,7 +30,7 @@ const doc = {
   produces: ['application/json'],
   tags: [
     { name: 'Users', description: 'Gestión de usuarios y autenticación' },
-    { name: 'Auth', description: 'Inicio de sesión con Google' },
+    { name: 'Google Auth', description: 'Inicio de sesión con Google' },
     { name: 'Todos', description: 'Gestión de tareas' },
     { name: 'Goals', description: 'Gestión de metas' },
     { name: 'Metrics', description: 'Métricas de progreso' },
