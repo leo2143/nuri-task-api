@@ -19,7 +19,7 @@ import { UserAchievementService } from './userAchievementService.js';
 import mongoose from 'mongoose';
 
 /**
- * Forma comparable de `conditions`: dos objetos con el mismo significado dan el mismo texto
+ * Serializa `conditions` en forma canónica para compararlas: dos objetos con el mismo significado dan el mismo texto
  * (sin `sameWindow` equivale a `sameWindow: false`).
  * @param {Object|null|undefined} conditions
  * @returns {string}
