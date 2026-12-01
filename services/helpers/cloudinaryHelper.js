@@ -8,9 +8,6 @@ export class CloudinaryHelper {
    * Extrae el public_id de una URL de Cloudinary
    * @param {string} cloudinaryUrl - URL completa de la imagen en Cloudinary
    * @returns {string|null} - public_id extraído o null si no es válida
-   * @example
-   * // URL: https://res.cloudinary.com/dpyqoux1t/image/upload/v1234567890/folder/imagen.jpg
-   * // Retorna: folder/imagen
    */
   /**
    * Comprueba que la URL sea de entrega de este cloud (http/https + res.cloudinary.com + CLOUDINARY_CLOUD_NAME).
@@ -43,7 +40,6 @@ export class CloudinaryHelper {
     }
 
     try {
-      // Extraer la parte después de /upload/ y antes de la extensión
       // Soporta URLs con o sin versión (v1234567890)
       const regex = /\/upload\/(?:v\d+\/)?(.+)\.\w+$/;
       const match = cloudinaryUrl.match(regex);
@@ -72,7 +68,6 @@ export class CloudinaryHelper {
     try {
       const result = await cloudinary.uploader.destroy(publicId);
 
-      // result.result será 'ok' si se eliminó, 'not found' si no existe
       if (result.result === 'ok') {
         console.log('Imagen eliminada de Cloudinary:', publicId);
         return { success: true, result };
@@ -104,35 +99,10 @@ export class CloudinaryHelper {
    * @param {string} newImageUrl - Nueva URL de la imagen
    * @param {Function} updateAndSaveFn - Función async que actualiza el campo y guarda el documento
    * @returns {Promise<Object>} Documento actualizado
-   * @example
-   * // Actualizar foto de perfil (campo directo)
-   * const user = await User.findById(userId);
-   * const oldUrl = user.profileImageUrl;
-   * const updatedUser = await CloudinaryHelper.updateImageWithCleanup(
-   *   oldUrl,
-   *   newImageUrl,
-   *   async () => {
-   *     user.profileImageUrl = newImageUrl;
-   *     return await user.save();
-   *   }
-   * );
-   * @example
-   * // Actualizar imagen en subdocumento (moodboard)
-   * const oldUrl = image.imageUrl;
-   * const updatedMoodboard = await CloudinaryHelper.updateImageWithCleanup(
-   *   oldUrl,
-   *   newImageUrl,
-   *   async () => {
-   *     image.imageUrl = newImageUrl;
-   *     return await moodboard.save();
-   *   }
-   * );
    */
   static async updateImageWithCleanup(oldImageUrl, newImageUrl, updateAndSaveFn) {
-    // Guardar en MongoDB PRIMERO (usando la función proporcionada)
     const updatedDocument = await updateAndSaveFn();
 
-    // Eliminar la imagen antigua de Cloudinary DESPUÉS (si existía y cambió)
     if (oldImageUrl && oldImageUrl !== newImageUrl) {
       await this.deleteImage(oldImageUrl);
     }

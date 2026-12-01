@@ -1,12 +1,11 @@
 /**
  * Pipelines de actualización (MongoDB 4.2+) del progreso de un UserAchievement. Cada uno es UNA escritura atómica
- * con upsert por `{ user, achievement }`, aplicada con el driver nativo: Mongoose no castea pipelines y el upsert
- * necesita los valores por defecto y las marcas de tiempo que el esquema pondría.
+ * con upsert por `{ user, achievement }`, aplicada con el driver nativo (Mongoose no castea pipelines).
  *
  * Reglas comunes:
  * - una fila `completed` queda congelada (conserva `currentCount` y `window`): un logro completado nunca se revierte
- * - el filtro del upsert NUNCA incluye `status`: con un filtro `status != completed` una fila completada no coincidiría
- *   y el upsert intentaría insertar otra, rompiendo el índice único `{ user, achievement }` (E11000)
+ * - el filtro del upsert NUNCA incluye `status`: una fila completada no coincidiría y el upsert intentaría insertar
+ * otra (E11000)
  */
 
 const isCompleted = { $eq: ['$status', 'completed'] };
@@ -62,7 +61,7 @@ export function buildAbsoluteProgressPipeline(value) {
  * - clave mayor (o sin franja guardada): reinicia en 1
  * - clave MENOR (evento tardío o fuera de orden): se ignora, sin reinicio ni suma
  * `currentCount` refleja el conteo de la instancia vigente.
- * @param {string} windowKey - Instancia del evento (ver `evaluateAchievementConditions`)
+ * @param {string} windowKey - Instancia del evento
  */
 export function buildWindowProgressPipeline(windowKey) {
   const eventKey = { $literal: windowKey };

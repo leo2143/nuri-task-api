@@ -15,9 +15,6 @@ export class UsersController {
    * @param {string} req.body.password - Contraseña del usuario
    * @param {Object} res - Objeto response de Express
    * @returns {Promise<void>} No retorna valor, envía respuesta HTTP
-   * @example
-   * // POST /api/users
-   * // Body: { "name": "Juan", "email": "juan@test.com", "password": "123456" }
    */
   static async createUser(req, res) {
     const userData = req.body;
@@ -37,15 +34,6 @@ export class UsersController {
    * @param {string} [req.body.profileImageUrl] - URL de la imagen de perfil
    * @param {Object} res - Objeto response de Express
    * @returns {Promise<void>} No retorna valor, envía respuesta HTTP
-   * @example
-   * // POST /api/admin/users
-   * // Body: {
-   * //   "name": "Juan",
-   * //   "email": "juan@test.com",
-   * //   "password": "123456",
-   * //   "isAdmin": false,
-   * //   "isSubscribed": true
-   * // }
    */
   static async createAdminUser(req, res) {
     const userData = req.body;
@@ -73,12 +61,6 @@ export class UsersController {
    * @param {string} [req.body.profileImageUrl] - URL de la imagen de perfil
    * @param {Object} res - Objeto response de Express
    * @returns {Promise<void>} No retorna valor, envía respuesta HTTP
-   * @example
-   * // PUT /api/admin/users/:id
-   * // Body: {
-   * //   "isSubscribed": true,
-   * //   "isAdmin": false
-   * // }
    */
   static async updateAdminUser(req, res) {
     const id = req.params.id;
@@ -99,7 +81,6 @@ export class UsersController {
    */
   static async getAllUsers(req, res) {
     try {
-      // Pasar todos los query params como filtros (incluye paginación)
       const filters = req.query;
 
       const result = await UserService.getAllUsers(filters);
@@ -201,7 +182,6 @@ export class UsersController {
    * @param {string} [req.body.timezone] - Zona horaria IANA del dispositivo (opcional)
    * @param {Object} res - Objeto response de Express
    * @returns {Promise<void>} No retorna valor, envía respuesta HTTP con token
-   * @example
    */
   static async loginUser(req, res) {
     const { email, password, timezone } = req.body;
@@ -234,10 +214,6 @@ export class UsersController {
    * @param {string} req.body.newPassword - Nueva contraseña temporal (requerida)
    * @param {Object} res - Objeto response de Express
    * @returns {Promise<void>} No retorna valor, envía respuesta HTTP
-   * Solo admin puede resetear contraseñas
-   * @example
-   * // PUT /api/admin/users/:id/reset-password
-   * // Body: { "newPassword": "temporal123" }
    */
   static async resetUserPassword(req, res) {
     try {
@@ -259,10 +235,6 @@ export class UsersController {
    * @param {string} req.body.email - Email del usuario
    * @param {Object} res - Objeto response de Express
    * @returns {Promise<void>} No retorna valor, envía respuesta HTTP
-   * Genera un token y envía un email con instrucciones de recuperación
-   * @example
-   * // POST /api/users/forgot-password
-   * // Body: { "email": "usuario@ejemplo.com" }
    */
   static async forgotPassword(req, res) {
     try {
@@ -280,9 +252,6 @@ export class UsersController {
    * @param {string} req.params.token - Token de recuperación
    * @param {Object} res - Objeto response de Express
    * @returns {Promise<void>} No retorna valor, envía respuesta HTTP
-   * Verifica que el token existe y no ha expirado
-   * @example
-   * // GET /api/users/verify-reset-token/:token
    */
   static async verifyResetToken(req, res) {
     try {
@@ -302,10 +271,6 @@ export class UsersController {
    * @param {string} req.body.newPassword - Nueva contraseña
    * @param {Object} res - Objeto response de Express
    * @returns {Promise<void>} No retorna valor, envía respuesta HTTP
-   * Verifica el token y actualiza la contraseña
-   * @example
-   * // POST /api/users/reset-password
-   * // Body: { "token": "abc123...", "newPassword": "nuevaContraseña123" }
    */
   static async completeOnboarding(req, res) {
     try {

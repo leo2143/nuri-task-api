@@ -123,5 +123,5 @@ export class NotificationService {
   }
 }
 
-/** Días que vive una notificación antes de que `expire-notifications` la borre. */
+/** Días de retención de una notificación. */
 const RETENTION_DAYS = 30;

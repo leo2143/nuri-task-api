@@ -18,7 +18,7 @@ export class CreateUserDto extends EmailDto {
     super(data);
     this.name = data.name;
     this.password = data.password;
-    // Zona del dispositivo: opcional y leniente (inválida => se descarta, el registro sigue)
+    // Zona del dispositivo (opcional)
     this.timezone = timezoneField.parse(data.timezone);
   }
 

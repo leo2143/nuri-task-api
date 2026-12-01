@@ -12,7 +12,7 @@ export class LoginUserDto extends EmailDto {
   constructor(data) {
     super(data);
     this.password = data.password;
-    // Zona del dispositivo: opcional y leniente (inválida => se descarta, el login sigue)
+    // Zona del dispositivo (opcional)
     this.timezone = timezoneField.parse(data.timezone);
   }
 

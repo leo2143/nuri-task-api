@@ -2,8 +2,8 @@ import User from '../../models/userModel.js';
 import { DEFAULT_TIMEZONE, canonicalTimeZone } from '../helpers/dateTime.js';
 
 /**
- * Clave de grupo de la zona de producto (ART). `Intl` puede resolverla con otra grafía que `DEFAULT_TIMEZONE`
- * (depende del ICU del runtime), por eso la clave se calcula y no se escribe a mano.
+ * Clave de grupo de la zona de producto (ART). Se calcula porque `Intl` puede resolverla con otra grafía que
+ * `DEFAULT_TIMEZONE`.
  */
 export const PRODUCT_TIMEZONE_KEY = canonicalTimeZone(DEFAULT_TIMEZONE) ?? DEFAULT_TIMEZONE;
 
@@ -15,10 +15,9 @@ export const PRODUCT_TIMEZONE_KEY = canonicalTimeZone(DEFAULT_TIMEZONE) ?? DEFAU
  */
 
 /**
- * Agrupa los usuarios por zona. Dos grafías de una misma zona (`Asia/Kolkata` y `Asia/Calcutta`) forman un solo
- * grupo, y la consulta de usuarios usa TODAS las grafías guardadas: así nadie queda afuera por el alias que
- * resolvió su dispositivo. Los usuarios sin zona y los valores que `Intl` rechaza caen en el grupo de producto,
- * un dato corrupto nunca aborta la corrida.
+ * Agrupa los usuarios por zona. Dos grafías de una misma zona forman un solo grupo y la consulta usa TODAS las grafías
+ * guardadas.
+ * Los usuarios sin zona y los valores que `Intl` rechaza caen en el grupo de producto.
  * @returns {Promise<Map<string, TimezoneGroup>>} clave de zona -> grupo (el de producto siempre existe)
  */
 export async function fetchTimezoneGroups() {

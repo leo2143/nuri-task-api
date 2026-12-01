@@ -23,8 +23,8 @@ export async function syncUserTimezone(user, incomingTimezone) {
 }
 
 /**
- * Variante para flujos de autenticación: la zona es un dato accesorio, así que un fallo de escritura
- * se registra y nunca hace fallar el login ni la verificación.
+ * Variante para flujos de autenticación: un fallo de escritura se registra y nunca hace fallar el login ni la
+ * verificación.
  * @param {{_id: *, timezone?: string|null}} user
  * @param {string|undefined} incomingTimezone
  * @returns {Promise<boolean>} true si se escribió una zona nueva, false si no hubo cambio o falló

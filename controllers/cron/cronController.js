@@ -19,7 +19,6 @@ export class CronController {
    *
    * - `?timezone=` (zona IANA, por defecto la de producto): una zona inválida responde 400.
    * - No pasa por el ledger ni respeta la hora local del job, y aun así empuja los push pendientes.
-   *   Puede coincidir con un tick programado de la misma unidad; ver `runWorkUnit`.
    */
   static async run(req, res) {
     const { jobName } = req.params;

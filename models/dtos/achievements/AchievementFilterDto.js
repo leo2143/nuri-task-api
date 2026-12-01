@@ -62,17 +62,14 @@ export class AchievementFilterDto extends PaginationDto {
   toMongoQuery() {
     const query = {};
 
-    // Filtrar por tipo
     if (this.type) {
       query.type = this.type;
     }
 
-    // Filtrar por estado activo
     if (this.isActive !== undefined && this.isActive !== null) {
       query.isActive = this.isActive;
     }
 
-    // Buscar en título o descripción
     if (this.search) {
       query.$or = [
         { title: { $regex: this.search, $options: 'i' } },

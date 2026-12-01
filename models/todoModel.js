@@ -6,7 +6,8 @@ import mongoose from 'mongoose';
  * @property {string} title - Título de la tarea (requerido)
  * @property {string} description - Descripción de la tarea
  * @property {boolean} completed - Estado de completado de la tarea
- * @property {Date|null} completedAt - Instante (reloj del servidor) en que se reclamó la completación; null en tareas legacy o pendientes
+ * @property {Date|null} completedAt - Instante (reloj del servidor) en que se reclamó la completación; null en tareas
+ * legacy o pendientes
  * @property {mongoose.Types.ObjectId} userId - ID del usuario propietario (requerido)
  * @property {string} priority - Prioridad de la tarea (low/medium/high)
  * @property {Date} dueDate - Fecha límite de la tarea
@@ -91,7 +92,6 @@ const todoSchema = new mongoose.Schema(
 );
 
 todoSchema.index({ userId: 1, deleted_at: 1, _id: -1 });
-// Cron due-tasks / overdue-tasks: dueDate + no completadas
 todoSchema.index({ completed: 1, deleted_at: 1, dueDate: 1 });
 todoSchema.index({ GoalId: 1 });
 

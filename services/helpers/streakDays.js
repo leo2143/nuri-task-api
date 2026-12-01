@@ -7,7 +7,7 @@ import { diffYmdDays } from './dateTime.js';
 
 /**
  * Racha efectiva al leer: si pasó más de un día local desde la última actividad, la racha está rota (0).
- * No escribe nada. Una diferencia negativa (el usuario viajó hacia atrás en el huso) cuenta como mismo día.
+ * No escribe nada. Una diferencia negativa (cambio de huso) cuenta como mismo día.
  * @param {{currentStreak?: number, lastActivityDay?: string|null}} metrics
  * @param {string} todayYmd - Día local de hoy del usuario
  * @returns {number}
@@ -20,8 +20,7 @@ export function getEffectiveStreak(metrics, todayYmd) {
 }
 
 /**
- * Qué le pasa a la racha cuando hay actividad en `day`. Es la misma regla que aplica el pipeline atómico
- * (`metricsActivityPipeline.js`): sirve para derivar los datos de respuesta a partir del documento previo.
+ * Qué le pasa a la racha cuando hay actividad en `day`.
  * - sin actividad previa: racha 1
  * - diff <= 0 (mismo día, o un día anterior por cambio de huso): la racha no cambia y `lastActivityDay` no retrocede
  * - diff 1: racha + 1

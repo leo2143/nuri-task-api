@@ -87,10 +87,10 @@ export class UserService {
 
   /**
    * Obtiene todos los usuarios con filtros opcionales
-   * @param {Object} [filters={}] - Filtros de búsqueda (search, isAdmin, isSubscribed, createdFrom, createdTo, sortBy, sortOrder)
+   * @param {Object} [filters={}] - Filtros de búsqueda (search, isAdmin, isSubscribed, createdFrom, createdTo, sortBy,
+   * sortOrder)
    * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>}
    * Devuelve solo información mínima (id, name, email, profileImageUrl, subscription)
-   * Para información completa, usar getUserById
    */
   static async getAllUsers(filters = {}) {
     try {
@@ -183,7 +183,6 @@ export class UserService {
         return new BadRequestResponseModel(validation.errors.join(', '));
       }
 
-      // Buscar el usuario y guardar la URL antigua
       const user = await User.findById(userId);
       if (!user) {
         return new NotFoundResponseModel('Usuario no encontrado');
@@ -192,7 +191,7 @@ export class UserService {
       const oldImageUrl = user.profileImageUrl;
       const cleanData = updateDto.toPlainObject();
 
-      // Actualizar en MongoDB PRIMERO y eliminar de Cloudinary DESPUÉS
+      // Primero MongoDB, después Cloudinary
       const updatedUser = await CloudinaryHelper.updateImageWithCleanup(
         oldImageUrl,
         cleanData.profileImageUrl,
@@ -217,7 +216,6 @@ export class UserService {
    */
   static async deleteProfileImage(userId) {
     try {
-      // Buscar el usuario y guardar la URL antigua
       const user = await User.findById(userId);
       if (!user) {
         return new NotFoundResponseModel('Usuario no encontrado');
@@ -225,16 +223,14 @@ export class UserService {
 
       const oldImageUrl = user.profileImageUrl;
 
-      // Si no hay imagen, no hay nada que eliminar
       if (!oldImageUrl) {
         return new BadRequestResponseModel('El usuario no tiene foto de perfil para eliminar');
       }
 
-      // Eliminar de MongoDB PRIMERO (establecer a null)
+      // Primero MongoDB, después Cloudinary
       user.profileImageUrl = null;
       const updatedUser = await user.save();
 
-      // Eliminar de Cloudinary DESPUÉS
       await CloudinaryHelper.deleteImage(oldImageUrl);
 
       const userResponse = UserServiceHelpers.sanitizeUser(updatedUser);
@@ -449,8 +445,6 @@ export class UserService {
       Object.assign(user, cleanData);
       await user.save();
 
-      // El toggle de suscripción activa Premium igual que el webhook: mismo resumen, mismo reclamo. Ningún endpoint
-      // cambia `isAdmin` de un usuario existente (solo se fija al crearlo, sin logros), así que no hay otro disparo
       if (isSubscriptionToggled && hasPremiumAccess(user)) {
         await UserAchievementService.notifyEarnedPremiumAchievements(user._id);
       }
@@ -491,7 +485,7 @@ export class UserService {
    * Autentica un usuario y genera un token JWT
    * @param {string} email
    * @param {string} password
-   * @param {string} [timezone] - Zona del dispositivo; opcional y leniente (inválida => se ignora)
+   * @param {string} [timezone] - Zona del dispositivo (opcional)
    */
   static async loginUser(email, password, timezone) {
     try {
@@ -818,7 +812,7 @@ export class UserService {
   /**
    * Verifica el email del usuario mediante token
    * @param {string} token
-   * @param {string} [timezone] - Zona del dispositivo; opcional y leniente (inválida => se ignora)
+   * @param {string} [timezone] - Zona del dispositivo (opcional)
    */
   static async verifyEmail(token, timezone) {
     try {

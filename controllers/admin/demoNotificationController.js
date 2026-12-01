@@ -19,7 +19,7 @@ const DEMO_NOTIFY_JOBS = Object.entries(JOB_REGISTRY)
 const DEMO_CRON_TYPES = [...new Set(DEMO_NOTIFY_JOBS.map(jobName => JOB_REGISTRY[jobName].notificationType))];
 
 /**
- * Corre un job para todos los usuarios en la zona de producto, como hacía el cron: sin ledger ni hora local.
+ * Corre un job para todos los usuarios en la zona de producto, sin ledger ni hora local.
  * @param {string} jobName
  * @returns {Promise<Object>}
  */

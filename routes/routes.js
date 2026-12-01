@@ -18,11 +18,9 @@ import { dirname, join } from 'path';
 import { readFileSync } from 'fs';
 import express from 'express';
 
-// Para obtener __dirname en ES modules
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-// Cargar swagger_output.json
 const swaggerFile = JSON.parse(readFileSync(new URL('../swagger_output.json', import.meta.url)));
 
 /**
@@ -32,7 +30,6 @@ const swaggerFile = JSON.parse(readFileSync(new URL('../swagger_output.json', im
    * Configura todas las rutas de la API, middlewares globales y manejo de errores
  */
 export const setupRoutes = app => {
-  // Endpoint de health check
   app.get('/health', healthCheck);
 
   app.get('/', (req, res) => {
@@ -55,16 +52,13 @@ export const setupRoutes = app => {
   setupWebhookRoutes(app);
   setupAdminDemoRoutes(app);
 
-  // Servir archivos estáticos de Swagger UI
   app.use('/swagger-ui', express.static(join(__dirname, '..', 'public', 'swagger-ui')));
 
-  // Servir el archivo swagger.json dinámicamente
   app.get('/api-docs/swagger.json', (req, res) => {
     res.setHeader('Content-Type', 'application/json');
     res.json(swaggerFile);
   });
 
-  // Redirigir /api-docs a la UI de Swagger
   app.get('/api-docs', (req, res) => {
     res.redirect('/swagger-ui/');
   });

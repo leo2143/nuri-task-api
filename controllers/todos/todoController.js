@@ -21,7 +21,6 @@ export class TodoController {
   static async getAllTodos(req, res) {
     try {
       const userId = req.userId;
-      // Pasar todos los query params como filtros (incluye paginación)
       const filters = req.query;
 
       const result = await TodoService.getAllTodos(filters, userId);

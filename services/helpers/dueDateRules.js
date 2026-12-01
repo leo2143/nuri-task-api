@@ -4,7 +4,7 @@ export const DUE_DATE_PAST_MESSAGE = 'La fecha límite no puede ser anterior al 
 export const DUE_DATE_INVALID_MESSAGE = 'Debe ser una fecha válida';
 
 /**
- * YYYY-MM-DD del calendario que el cliente mandó (primeros 10 caracteres), nunca el día UTC de un instante corrido.
+ * YYYY-MM-DD del calendario recibido (primeros 10 caracteres), nunca el día UTC de un instante corrido.
  * Una fecha almacenada (Date) se lee como su día UTC, que es como se guarda la fecha flotante.
  * @param {Date|string|null|undefined} dueDate
  * @returns {string|null} null si no hay fecha o no es una fecha válida
@@ -17,7 +17,7 @@ export function toDueDateYmd(dueDate) {
 }
 
 /**
- * Normaliza la fecha límite entrante a su forma flotante (mediodía UTC del día de calendario que mandó el cliente).
+ * Normaliza la fecha límite entrante a su forma flotante (mediodía UTC del día de calendario recibido).
  * Un valor que no se puede interpretar se devuelve tal cual para que la validación lo rechace.
  * @param {Date|string|null|undefined} dueDate
  * @returns {Date|string|null|undefined} null cuando no hay fecha
@@ -50,8 +50,8 @@ export function isDueDateInPast(dueDate, todayYmd = getTodayYmd()) {
 }
 
 /**
- * Validación de fecha límite para las rutas de UPDATE: solo se evalúa cuando el valor entrante
- * cambia respecto del guardado, así editar el título de una meta ya vencida (p. ej. completada) sigue funcionando.
+ * Validación de fecha límite para las rutas de UPDATE: solo se evalúa cuando el valor entrante cambia respecto del
+ * guardado.
  * @param {Date|string|null|undefined} incomingDueDate - Valor que llega en el update (undefined = no se envió)
  * @param {Date|string|null|undefined} storedDueDate - Valor guardado en el documento
  * @param {string} [todayYmd] - Por defecto, hoy en la zona de producto

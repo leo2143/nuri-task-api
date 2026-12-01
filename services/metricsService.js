@@ -25,8 +25,7 @@ const UNSENT_WRITE_ERROR_NAMES = new Set([
 
 /**
  * Corre una escritura; solo la repite una vez si el driver garantiza que no llegó al servidor.
- * Un error de resultado desconocido (p. ej. corte de red tras enviarla) no se reintenta:
- * se prefiere perder un incremento antes que contarlo dos veces.
+ * Un resultado desconocido no se reintenta: se prefiere perder un incremento antes que contarlo dos veces.
  * @param {() => Promise<*>} write
  * @returns {Promise<*>}
  */
@@ -117,10 +116,11 @@ export class MetricsService {
 
   /**
    * Efectos posteriores a una escritura de métricas ya confirmada: notificación "Día N de racha" y evento
-   * `streak:updated`. Cada paso va en su propio try/catch y NUNCA se reintenta, así un fallo de notificación
-   * no puede volver a correr un incremento que ya se contó.
+   * `streak:updated`.
+   * Nunca se reintentan: un fallo no puede repetir un incremento ya contado.
    * @param {string} userId
-   * @param {{streakIncreased: boolean, currentStreak: number}} written - `data` de `writeTaskMetrics`/`writeGoalMetrics`
+   * @param {{streakIncreased: boolean, currentStreak: number}} written - `data` de
+   * `writeTaskMetrics`/`writeGoalMetrics`
    * @returns {Promise<{achievementsUnlocked: Array}>}
    */
   static async afterActivityMetrics(userId, { streakIncreased, currentStreak }) {
@@ -299,8 +299,7 @@ export class MetricsService {
   }
 
   /**
-   * Escritura atómica de una actividad: día local en la zona del usuario, pipeline sobre el documento y,
-   * a partir del documento previo que devuelve la MISMA operación, racha previa efectiva y si la racha subió.
+   * Escritura atómica de una actividad (día local en la zona del usuario, racha previa efectiva y si la racha subió).
    * @private
    * @param {string} userId
    * @param {'task'|'goal'} kind
@@ -362,8 +361,8 @@ export class MetricsService {
 
   /**
    * Calcula el porcentaje de logros completados por el usuario.
-   * Un usuario sin acceso Premium cuenta solo los logros básicos (total, completados y porcentaje); `premiumLocked` es
-   * cuántos logros premium activos hay (0 para un usuario Premium, que los tiene todos en `total`).
+   * Un usuario sin acceso Premium cuenta solo los logros básicos; `premiumLocked` es la cantidad de logros premium
+   * activos.
    * @param {string} userId - ID del usuario
    * @param {boolean} isPremium - Si el usuario tiene acceso Premium (admin o suscripción activa)
    * @returns {Promise<Object>} { completed, total, percentage, premiumLocked }

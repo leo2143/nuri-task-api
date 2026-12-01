@@ -1,6 +1,5 @@
 /**
  * Acceso Premium de un usuario: es premium quien es admin o tiene la suscripción activa.
- * Los lectores de logros y los jobs de completado usan esta misma regla.
  */
 
 /** Campos del usuario que hacen falta para decidir el acceso Premium. */
@@ -31,10 +30,12 @@ export function partitionByPremiumVisibility(activeAchievements, isPremium) {
 
 /**
  * Vista de un logro premium bloqueado para un usuario free: solo los campos mínimos para identificarlo.
- * Es una lista blanca (no una lista negra) para que un campo nuevo del modelo no se filtre sin querer: el título es lo
- * único de contenido que sale; la descripción y las reglas del logro no salen del servidor.
- * @param {{_id: *, tier: string, title?: string, imageUrl?: string, isActive?: boolean}} achievement - Logro como objeto plano (lean o `toObject()`)
- * @returns {{_id: *, tier: string, title: (string|undefined), imageUrl: (string|undefined), isActive: (boolean|undefined)}}
+ * Es una lista blanca para que un campo nuevo del modelo no se filtre sin querer: solo sale el título; la descripción y
+ * las reglas no salen del servidor.
+ * @param {{_id: *, tier: string, title?: string, imageUrl?: string, isActive?: boolean}} achievement - Logro como
+ * objeto plano (lean o `toObject()`)
+ * @returns {{_id: *, tier: string, title: (string|undefined), imageUrl: (string|undefined), isActive:
+ * (boolean|undefined)}}
  */
 export function toLockedAchievementView(achievement) {
   const { _id, tier, title, imageUrl, isActive } = achievement;

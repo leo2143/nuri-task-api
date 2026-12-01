@@ -4,11 +4,9 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /**
  * Pipeline de actualización (MongoDB 4.2+) que registra una actividad (tarea o meta) en el documento de métricas
- * en UNA sola escritura atómica. No se usa load-modify-save: `save()` no versiona los contadores escalares y dos
- * completados concurrentes perderían incrementos.
+ * en UNA sola escritura atómica (sin load-modify-save: dos completados concurrentes perderían incrementos).
  *
- * Se usa con `findOneAndUpdate(..., { new: false })` para recibir el documento previo y derivar de la misma
- * operación la racha previa efectiva y si la racha subió (ver `describeStreakTransition`, misma regla).
+ * Se usa con `findOneAndUpdate(..., { new: false })` para recibir el documento previo.
  *
  * Reglas (día activo = día local con una tarea o una meta completada):
  * - sin actividad previa: racha 1

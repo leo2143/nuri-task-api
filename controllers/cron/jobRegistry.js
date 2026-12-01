@@ -6,13 +6,10 @@ import { NotificationService } from '../../services/notificationService.js';
  *
  * Cada job declara cuándo corre:
  * - `scope: 'timezone'`: corre una vez por zona y día local, cuando en esa zona son las `localHour` (0-23).
- *   `run` recibe el contexto `{ userIds, timezone, localDate, now }` (ver ScheduledNotificationService).
+ *   `run` recibe el contexto `{ userIds, timezone, localDate, now }`.
  * - `scope: 'global'`: no depende de una zona; corre cuando en UTC son las `utcHour`.
  *
- * `notificationType` es el tipo de notificación que produce el job: el runner lo usa para empujar los push
- * que hayan quedado pendientes, aunque el job termine sin crear nada nuevo.
- *
- * Las horas locales son las de los crons previos (que estaban fijos en UTC-3).
+ * `notificationType` es el tipo de notificación que produce el job: el runner lo usa para empujar los push pendientes.
  */
 export const JOB_REGISTRY = {
   'due-tasks': {

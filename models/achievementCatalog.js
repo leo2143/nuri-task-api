@@ -1,6 +1,6 @@
 /**
- * Catálogo de logros: única fuente de los tipos, los eventos que disparan progreso y las condiciones que cada
- * evento admite. Lo consumen el modelo, los DTOs, el servicio de administración y el evaluador de condiciones.
+ * Catálogo de logros: única fuente de los tipos, los eventos que disparan progreso y las condiciones que cada evento
+ * admite.
  */
 
 export const ACHIEVEMENT_TYPES = ['task', 'goal', 'metric', 'streak'];
@@ -46,8 +46,10 @@ export function buildDisallowedConditionsMessage(triggerEvent, disallowedKeys) {
 }
 
 /**
- * Respuesta de `GET /api/achievements/catalog`: eventos disparadores, condiciones permitidas por evento, tipos y claves de condición.
- * @returns {{ triggers: Array<{ triggerEvent: string, allowedConditions: string[] }>, types: string[], conditionKeys: string[] }}
+ * Respuesta de `GET /api/achievements/catalog`: eventos disparadores, condiciones permitidas por evento, tipos y claves
+ * de condición.
+ * @returns {{ triggers: Array<{ triggerEvent: string, allowedConditions: string[] }>, types: string[], conditionKeys:
+ * string[] }}
  */
 export function buildAchievementCatalog() {
   return {

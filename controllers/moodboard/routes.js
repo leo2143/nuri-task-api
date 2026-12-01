@@ -8,7 +8,6 @@ import { validateSubscription } from '../../middlewares/subscriptionMiddleware.j
  * @param {Object} app - Instancia de Express
  */
 export const setupMoodboardRoutes = app => {
-  // Obtener el moodboard del usuario
   app.get('/api/moodboard', validateToken, validateSubscription, (req, res) => {
     // #swagger.tags = ['Moodboard']
     // #swagger.summary = 'Obtiene el moodboard del usuario autenticado'
@@ -18,7 +17,6 @@ export const setupMoodboardRoutes = app => {
     return MoodboardController.getMoodboard(req, res);
   });
 
-  // Actualizar el moodboard (imágenes en batch)
   app.put('/api/moodboard', validateToken, validateSubscription, (req, res) => {
     // #swagger.tags = ['Moodboard']
     // #swagger.summary = 'Actualiza el moodboard del usuario (imágenes en batch)'
@@ -42,7 +40,6 @@ export const setupMoodboardRoutes = app => {
     return MoodboardController.updateMoodboard(req, res);
   });
 
-  // Agrega una imagen al moodboard
   app.post('/api/moodboard/images', validateToken, validateSubscription, (req, res) => {
     // #swagger.tags = ['Moodboard']
     // #swagger.summary = 'Agrega una imagen al moodboard'
@@ -62,7 +59,6 @@ export const setupMoodboardRoutes = app => {
     return MoodboardController.addImage(req, res);
   });
 
-  // Eliminar una imagen del moodboard
   app.delete('/api/moodboard/images/:imageId', validateToken, validateSubscription, (req, res) => {
     // #swagger.tags = ['Moodboard']
     // #swagger.summary = 'Elimina una imagen del moodboard'
@@ -78,7 +74,6 @@ export const setupMoodboardRoutes = app => {
     return MoodboardController.removeImage(req, res);
   });
 
-  // Actualizar una imagen del moodboard
   app.put('/api/moodboard/images/:imageId', validateToken, validateSubscription, (req, res) => {
     // #swagger.tags = ['Moodboard']
     // #swagger.summary = 'Actualiza una imagen del moodboard'

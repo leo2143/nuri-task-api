@@ -3,7 +3,6 @@ import { validateZod } from '../zodHelpers.js';
 
 /**
  * DTO para agregar un comentario a una tarea.
- * El author lo completa el service desde el usuario autenticado.
  */
 export class AddCommentDto {
   static schema = z.object({

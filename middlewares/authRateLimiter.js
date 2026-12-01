@@ -6,7 +6,6 @@ const MAX_ATTEMPTS = 10;
 
 /**
  * Store in-memory: en Vercel el conteo es por instancia, no global.
- * Sigue siendo mejor que nada; un store externo (Redis) unificaría el techo.
  */
 function sendTooManyRequests(_req, res) {
   res

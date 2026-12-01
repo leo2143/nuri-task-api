@@ -13,9 +13,6 @@ import { getEffectiveStreak } from '../services/helpers/streakDays.js';
  * @property {string|null} lastActivityDay - Día local `YYYY-MM-DD` de la última actividad (tarea o meta)
  * @property {Date} lastActivityDate - Instante de la última actividad
  * @property {Array} history - Un registro por día local activo: `{ date, day, tasksCompleted, goalsCompleted }`
- *
- * Las escrituras de actividad no pasan por `save()`: las hace `MetricsService` con un pipeline atómico
- * (`services/helpers/metricsActivityPipeline.js`).
  */
 
 const metricsSchema = new mongoose.Schema(
@@ -24,7 +21,7 @@ const metricsSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
       required: true,
-      unique: true, // Una métrica por usuario
+      unique: true,
     },
     currentStreak: {
       type: Number,

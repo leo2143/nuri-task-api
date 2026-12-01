@@ -26,7 +26,7 @@ const oAuth2Client = new OAuth2Client(
 export class GoogleAuthService {
   /**
    * Intercambia el authorization code de Google por información del usuario
-   * @param {string} code - Authorization code del frontend
+   * @param {string} code - Authorization code de Google
    * @returns {Promise<{googleId: string, email: string, name: string, picture: string, emailVerified: boolean}>}
    */
   static async exchangeCodeForUserInfo(code) {

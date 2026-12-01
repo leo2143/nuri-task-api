@@ -146,7 +146,7 @@ goalSchema.pre('countDocuments', function () {
 
 /**
  * Progreso 0-100 según hijos: tareas y submetas con el mismo peso.
- * Sin hijos → 0. El status no se deriva de este valor.
+ * Sin hijos → 0.
  * @param {{ totalTasks?: number, completedTasks?: number, totalSubGoals?: number, completedSubGoals?: number }} goal
  * @returns {number}
  */
@@ -162,7 +162,6 @@ export function calculateGoalProgress(goal) {
 
 /**
  * Actualiza los contadores de tareas y recalcula el progreso
- * Debe llamarse cuando se agregan, completan o eliminan tareas asociadas
  * @method updateTaskCount
  * @returns {Promise<void>}
  */
@@ -177,7 +176,6 @@ goalSchema.methods.updateTaskCount = async function () {
 
 /**
  * Actualiza los contadores de submetas y recalcula el progreso
- * Debe llamarse cuando se completa o elimina una submeta
  * @method updateSubGoalCount
  * @returns {Promise<void>}
  */

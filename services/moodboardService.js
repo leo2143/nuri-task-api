@@ -47,7 +47,6 @@ export class MoodboardService {
 
   /**
    * Crea el moodboard inicial para un usuario recién registrado
-   * Método interno, se llama automáticamente al registrar usuario
    * @param {string} userId - ID del usuario
    * @returns {Promise<CreatedResponseModel|ErrorResponseModel>}
    */
@@ -145,7 +144,6 @@ export class MoodboardService {
    */
   static async removeImage(imageId, userId) {
     try {
-      // Buscar el moodboard y la imagen antes de eliminar
       const { moodboard: existingMoodboard, error } = await this._findMoodboardByUser(userId);
       if (error) return error;
 
@@ -154,10 +152,8 @@ export class MoodboardService {
         return new NotFoundResponseModel('Imagen no encontrada en el moodboard');
       }
 
-      // Guardar la URL antes de eliminar
       const imageUrl = imageToDelete.imageUrl;
 
-      // Eliminar de MongoDB PRIMERO
       const moodboard = await Moodboard.findOneAndUpdate(
         { userId },
         {
@@ -172,7 +168,7 @@ export class MoodboardService {
         return new NotFoundResponseModel('Moodboard no encontrado');
       }
 
-      // Eliminar de Cloudinary DESPUÉS (si falla, solo queda imagen huérfana)
+      // Si falla, solo queda una imagen huérfana
       await CloudinaryHelper.deleteImage(imageUrl);
 
       return new SuccessResponseModel(moodboard, 'Imagen eliminada correctamente');

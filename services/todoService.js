@@ -66,10 +66,10 @@ export class TodoService {
    * @param {boolean} [filters.completed] - Filtrar por estado completado
    * @param {string} [filters.priority] - Filtrar por prioridad
    * @param {string} userId - ID del usuario autenticado
-   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con la lista resumida de tareas o error
+   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con la lista resumida
+   * de tareas o error
    * Devuelve información mínima (id, title, completed, priority, dueDate, dates, goalId, goalTitle)
    * Incluye el ID y título de la meta asociada si existe
-   * Para información completa, usar getTodoById
    */
   static async getAllTodos(filters = {}, userId) {
     try {
@@ -175,7 +175,6 @@ export class TodoService {
 
       const savedTodo = await todo.save();
 
-      // Actualizar contadores del goal si está asociado
       await this._updateGoalTaskCounters(savedTodo.GoalId, userId, 'Goal');
       await touchLastChildActivity(savedTodo.GoalId, userId);
 
@@ -192,7 +191,8 @@ export class TodoService {
    * @param {string} userId - ID del usuario autenticado
    * @param {Object} [options]
    * @param {string} [options.todayYmd] - Hoy (YYYY-MM-DD) del usuario, para validar un cambio de fecha límite
-   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con la tarea actualizada o error
+   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con la tarea
+   * actualizada o error
    */
   static async updateTodo(id, todoData, userId, { todayYmd } = {}) {
     try {
@@ -214,7 +214,7 @@ export class TodoService {
 
       const cleanData = updateDto.toPlainObject();
 
-      // La fecha límite solo se valida si cambia respecto de la guardada
+      // La fecha límite solo se valida si cambia
       const dueDateError = getDueDateChangeError(cleanData.dueDate, currentTodo.dueDate, todayYmd);
       if (dueDateError) {
         return new BadRequestResponseModel(dueDateError);
@@ -230,7 +230,7 @@ export class TodoService {
       const oldGoalId = currentTodo.GoalId?.toString();
       const newGoalId = cleanData.GoalId !== undefined ? cleanData.GoalId?.toString() : oldGoalId;
 
-      // Solo mover una tarea HACIA una meta completada es conflicto; editar una tarea que ya vive en ella no lo es
+      // Solo mover una tarea HACIA una meta completada es conflicto
       if (oldGoalId !== newGoalId) {
         const completedGoalConflict = await assertGoalOpen(newGoalId, userId);
         if (completedGoalConflict) {
@@ -243,14 +243,12 @@ export class TodoService {
         runValidators: true,
       });
 
-      // Actualizar contadores si cambió el goal
       if (oldGoalId !== newGoalId) {
         await this._updateGoalTaskCounters(oldGoalId, userId, 'Goal anterior');
         await this._updateGoalTaskCounters(newGoalId, userId, 'Goal nuevo');
         await touchLastChildActivity(newGoalId, userId);
       }
 
-      // Pasar una tarea de una meta a otra es progreso para "Re-Ordenar"; asignar o quitar la meta no lo es
       const events = emptyCompletionEvents();
       if (oldGoalId && newGoalId && oldGoalId !== newGoalId) {
         const goalChangedEvent = await UserAchievementService.processEvent('task:goal-changed', userId, null, {
@@ -271,7 +269,8 @@ export class TodoService {
    * @param {string} id - ID de la tarea
    * @param {Object} body - Body con completed
    * @param {string} userId - ID del usuario autenticado
-   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con la tarea actualizada o error
+   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con la tarea
+   * actualizada o error
    */
   static async updateTodoState(id, body, userId) {
     try {
@@ -300,12 +299,10 @@ export class TodoService {
         });
       }
 
-      // Una tarea ya completada (con o sin lock, incluidas las legacy) es éxito idempotente y sin efectos
       if (existingTodo.completed) {
         return this._buildCompletedTodoResponse(existingTodo, emptyCompletionEvents());
       }
 
-      // Reclamo atómico: solo el request que gana pasa de pendiente a completada y dispara métricas y logros
       const completedAt = new Date();
       const claimedTodo = await Todo.findOneAndUpdate(
         { _id: id, userId, completed: false, isLocked: false },
@@ -323,8 +320,6 @@ export class TodoService {
         }
         return new BadRequestResponseModel(CONFIRMED_TODO_MESSAGE);
       }
-
-      // Contadores y actividad de la meta son efectos secundarios: si fallan no deben saltear métricas ni eventos del reclamo
       try {
         await this._updateGoalTaskCounters(claimedTodo.GoalId, userId, 'Goal');
         await touchLastChildActivity(claimedTodo.GoalId, userId);
@@ -334,15 +329,12 @@ export class TodoService {
           sideEffectError
         );
       }
-
-      // La escritura atómica de métricas es lo único que se reintenta; sus efectos posteriores no (ver MetricsService)
       const metricsResult = await MetricsService.writeTaskMetrics(userId, { occurredAt: claimedTodo.completedAt });
       if (!metricsResult.success) {
         return metricsResult;
       }
       const streakResult = await MetricsService.afterActivityMetrics(userId, metricsResult.data);
 
-      // occurredAt es el reloj del servidor del reclamo; los logros con condiciones lo consumen (S5)
       const taskEvent = await UserAchievementService.processEvent('task:completed', userId, null, {
         occurredAt: claimedTodo.completedAt,
       });
@@ -369,7 +361,8 @@ export class TodoService {
    * Elimina una tarea del usuario autenticado
    * @param {string} id - ID de la tarea
    * @param {string} userId - ID del usuario autenticado
-   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con confirmación de eliminación o error
+   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con confirmación de
+   * eliminación o error
    */
   static async deleteTodo(id, userId) {
     try {
@@ -403,7 +396,8 @@ export class TodoService {
    * @param {boolean} completed - Estado de completado
    * @param {string} userId - ID del usuario autenticado
    * @param {Object} pagination - Opciones de paginación
-   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con las tareas filtradas o error
+   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con las tareas
+   * filtradas o error
    */
   static async getTodosByStatus(completed, userId, pagination = {}) {
     try {
@@ -437,7 +431,8 @@ export class TodoService {
    * @param {string} goalId - ID de la meta
    * @param {string} userId - ID del usuario autenticado
    * @param {Object} pagination - Opciones de paginación
-   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con las tareas de la meta o error
+   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con las tareas de la
+   * meta o error
    */
   static async getTodosByGoalId(goalId, userId, pagination = {}) {
     try {
@@ -466,7 +461,8 @@ export class TodoService {
    * @param {string} priority - Prioridad (low/medium/high)
    * @param {string} userId - ID del usuario autenticado
    * @param {Object} pagination - Opciones de paginación
-   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con las tareas filtradas o error
+   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con las tareas
+   * filtradas o error
    */
   static async getTodosByPriority(priority, userId, pagination = {}) {
     try {
@@ -497,7 +493,8 @@ export class TodoService {
    * @param {string} commentData.text - Texto del comentario (requerido)
    * @param {string} userId - ID del usuario autenticado
    * @param {string} authorName - Nombre del usuario del token
-   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con la tarea actualizada o error
+   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con la tarea
+   * actualizada o error
    */
   static async addCommentToTodo(todoId, commentData, userId, authorName) {
     try {

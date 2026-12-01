@@ -10,13 +10,13 @@ export class GoalController {
    * Obtiene todas las metas del usuario autenticado con filtros opcionales
    * @param {Object} req - Objeto request de Express
    * @param {string} req.userId - ID del usuario (agregado por middleware de autenticación)
-   * @param {Object} req.query - Query parameters (status, priority, search, dueDateFrom, dueDateTo, sortBy, sortOrder, cursor, limit)
+   * @param {Object} req.query - Query parameters (status, priority, search, dueDateFrom, dueDateTo, sortBy, sortOrder,
+   * cursor, limit)
    * @param {Object} res - Objeto response de Express
    * @returns {Promise<void>} No retorna valor, envía respuesta HTTP
    */
   static async getAllGoals(req, res) {
     const userId = req.userId;
-    // Pasar todos los query params como filtros (incluye paginación)
     const filters = req.query;
     const result = await GoalService.getAllGoals(userId, filters);
     res.status(result.status).json(result);
@@ -190,7 +190,7 @@ export class GoalController {
   }
 
   /**
-   * Actualiza solo el estado de una meta (reglas de ciclo de vida en GoalService)
+   * Actualiza solo el estado de una meta
    * @param {Object} req - Objeto request de Express
    * @param {string} req.params.id - ID de la meta
    * @param {Object} req.body - Datos

@@ -66,7 +66,7 @@ export class PushNotificationService {
    * @param {Array} [prefetchedSubscriptions] - Suscripciones ya leídas del usuario (evita una consulta por envío)
    * @returns {Promise<{delivered: number, total: number, transientFailure: boolean}>}
    *   `transientFailure` es true si algún envío falló por algo distinto de 404/410 (un reintento podría funcionar).
-   *   VAPID sin configurar cuenta como transitorio: nada se pudo entregar, pero la configuración se puede arreglar.
+   *   VAPID sin configurar cuenta como transitorio.
    */
   static async sendNotification(userId, payload, prefetchedSubscriptions) {
     if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {

@@ -125,7 +125,6 @@ export const optionalDescriptionField = z
 
 /**
  * Fecha límite flotante (calendario, sin zona horaria): opcional, nullable y con formato de fecha válido.
- * No valida que sea futura; eso lo hacen los DTOs de creación o el servicio en los updates.
  */
 export const optionalDueDateField = z
   .union([z.date(), z.string(), z.null()])
@@ -143,9 +142,9 @@ export function dueDateNotPastField({ todayYmd, message = DUE_DATE_PAST_MESSAGE 
 }
 
 /**
- * Zona horaria IANA del dispositivo, LENIENTE: un valor inválido se descarta (queda `undefined`) y la request
- * sigue su curso, nunca falla por un dato de zona raro. Un valor válido sale en la forma que resuelve `Intl`
- * (por ejemplo `asia/kolkata` → la grafía de Kolkata de este runtime), que es la que se guarda.
+ * Zona horaria IANA del dispositivo, LENIENTE: un valor inválido se descarta (queda `undefined`) y la request sigue su
+ * curso.
+ * Un valor válido sale en la forma que resuelve `Intl`, que es la que se guarda.
  */
 export const timezoneField = z
   .unknown()

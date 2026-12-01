@@ -4,7 +4,7 @@ export const MAX_GOAL_DEPTH = 20;
 
 /**
  * Junta los IDs de todos los descendientes de una meta (hijos, nietos, ...), nivel por nivel.
- * Usa un set de visitados y el mismo tope de profundidad que la cadena de ancestros, así un ciclo corrupto termina.
+ * Usa un set de visitados y un tope de profundidad, así un ciclo corrupto termina.
  * Toda lectura está acotada por userId.
  * @param {string|import('mongoose').Types.ObjectId} goalId - Meta de la que se parte (no se incluye en el resultado)
  * @param {string} userId - ID del dueño de las metas
@@ -39,7 +39,8 @@ export async function getDescendantIds(goalId, userId) {
  * Toda lectura está acotada por userId.
  * @param {string|import('mongoose').Types.ObjectId} goalId - Meta de la que se parte (no se incluye en el resultado)
  * @param {string} userId - ID del dueño de las metas
- * @returns {Promise<Array<{_id: import('mongoose').Types.ObjectId, parentGoalId: import('mongoose').Types.ObjectId|null, status: string, firstCompletedAt: Date|null}>>}
+ * @returns {Promise<Array<{_id: import('mongoose').Types.ObjectId, parentGoalId:
+ * import('mongoose').Types.ObjectId|null, status: string, firstCompletedAt: Date|null}>>}
  *   Ancestros ordenados del más cercano al más lejano
  */
 export async function getAncestorChain(goalId, userId) {

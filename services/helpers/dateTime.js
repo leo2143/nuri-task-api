@@ -17,19 +17,18 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const YMD_PATTERN = /^(\d{4})-(\d{2})-(\d{2})/;
 const HOUR_MINUTE_PATTERN = /^(\d{2}):(\d{2})$/;
 
-// Nombre con región: empieza con letra y tiene al menos una "/" (descarta "+05:00", "UTC", "GMT", "Z")
+// Nombre con región: empieza con letra y tiene al menos una "/"
 const REGION_TIMEZONE_PATTERN = /^[A-Za-z][A-Za-z0-9_+-]*(\/[A-Za-z0-9_+-]+)+$/;
 const MAX_TIMEZONE_LENGTH = 64;
 // Primer segmento no permitido: "Etc/*" y formas de offset ("UTC+5/..", "GMT-3/..")
 const DENIED_FIRST_SEGMENT_PATTERN = /^(etc|(utc|gmt)[+-].*)$/i;
 
 const partsFormatters = new Map();
-// Tope del cache: hay ~420 zonas IANA, así que 512 cubre todas las grafías reales; más allá no se cachea
+// Tope del cache de formateadores
 const MAX_CACHED_FORMATTERS = 512;
 
 /**
- * Formateador de partes por zona, cacheado: construir un Intl.DateTimeFormat es caro y las zonas son pocas.
- * El cache tiene tope para que entradas arbitrarias nunca lo hagan crecer sin límite.
+ * Formateador de partes por zona, cacheado.
  * Una zona null/vacía se resuelve a `DEFAULT_TIMEZONE`; una cadena inválida lanza RangeError (Intl).
  * @param {string|null|undefined} timeZone
  * @returns {Intl.DateTimeFormat}
@@ -150,10 +149,9 @@ export function diffYmdDays(a, b) {
 
 /**
  * Instante UTC de una hora de pared local (`ymd` + `HH:mm`) en una zona.
- * Resuelve el desfase en el instante objetivo con dos pasadas. En una hora repetida (fin del horario de verano)
- * devuelve la primera ocurrencia; en una hora inexistente (inicio del horario de verano) devuelve la hora de pared
- * corrida hacia adelante por el salto (p. ej. 02:30 en Nueva York el día del cambio da 07:30Z, es decir 03:30 EDT).
- * Solo las 02:00 devuelven el instante exacto del salto: para decidir "qué hora local es" usar `getZonedParts`.
+ * Resuelve el desfase en el instante objetivo con dos pasadas.
+ * En una hora repetida devuelve la primera ocurrencia; en una hora inexistente devuelve la hora de pared corrida hacia
+ * adelante por el salto.
  * @param {string} ymd - `YYYY-MM-DD`
  * @param {string} hourMinute - `HH:mm`
  * @param {string} [timeZone]
@@ -201,7 +199,6 @@ export function getLocalDayRange(ymd, timeZone = DEFAULT_TIMEZONE) {
  * - empiezan con letra y tienen al menos una "/" (descarta `+05:00`, `UTC`, `GMT`, `Z`);
  * - no son `Etc/*` ni formas de offset;
  * - los reconoce `Intl.DateTimeFormat` (insensible a mayúsculas: guardar siempre la forma de `canonicalTimeZone`).
- * No usa `Intl.supportedValuesOf('timeZone')`: solo lista nombres canónicos y rechazaría alias válidos del dispositivo.
  * @param {unknown} timeZone
  * @returns {boolean}
  */
@@ -214,7 +211,7 @@ export function isValidTimeZone(timeZone) {
   if (DENIED_FIRST_SEGMENT_PATTERN.test(candidate.split('/')[0])) return false;
 
   try {
-    // Formateador descartable: el input llega sin autenticar y no debe ensuciar el cache
+    // Formateador descartable: no ensucia el cache
     new Intl.DateTimeFormat('en-US', { timeZone: candidate });
     return true;
   } catch {
@@ -223,10 +220,9 @@ export function isValidTimeZone(timeZone) {
 }
 
 /**
- * Forma que `Intl` resuelve para una zona. Sirve para guardar el valor y como CLAVE de igualdad/agrupación.
- * La grafía depende del ICU del runtime (p. ej. `Asia/Kolkata` puede resolverse como `Asia/Calcutta`):
- * nunca se asume ni se escribe una grafía a mano, y la clave nunca se usa como valor de consulta.
- * No lanza: devuelve null cuando el valor no es una zona válida (ver `isValidTimeZone`).
+ * Forma que `Intl` resuelve para una zona; sirve para guardar el valor y como CLAVE de igualdad/agrupación.
+ * La grafía depende del ICU del runtime (p. ej. `Asia/Kolkata` puede resolverse como `Asia/Calcutta`).
+ * No lanza: devuelve null cuando el valor no es una zona válida.
  * @param {unknown} timeZone
  * @returns {string|null}
  */
@@ -250,8 +246,7 @@ export function resolveTimeZone(timeZone) {
 }
 
 /**
- * Normaliza una fecha límite a su forma flotante: mediodía UTC del día de calendario que mandó el cliente
- * (primeros 10 caracteres), nunca el día UTC de un instante corrido por zona horaria.
+ * Normaliza una fecha límite a su forma flotante: mediodía UTC del día de calendario recibido (primeros 10 caracteres).
  * @param {Date|string|null|undefined} dueDate
  * @returns {Date|null} null si no hay fecha o no es válida
  */

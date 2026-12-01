@@ -6,26 +6,23 @@ import { fetchTimezoneGroups } from '../../services/cron/timezoneGroups.js';
 import { getZonedParts, toLocalYmd } from '../../services/helpers/dateTime.js';
 import { BadRequestResponseModel, ErrorResponseModel, SuccessResponseModel } from '../../models/responseModel.js';
 
-/** Margen bajo los 60 s de `maxDuration`: pasado este tiempo no se empiezan unidades nuevas. */
+/** Margen bajo los 60 s de `maxDuration` para empezar unidades nuevas. */
 const MAX_DISPATCH_MS = 50 * 1000;
-/**
- * Margen mínimo para reclamar una unidad: con menos no alcanza para avanzar. Un reintento queda para el tick
- * siguiente sin gastar intento; una unidad nueva sin reclamar no tiene registro en el ledger y se pierde ese día.
- */
+/** Margen mínimo para reclamar una unidad: con menos no alcanza para avanzar. */
 const MIN_UNIT_BUDGET_MS = 10 * 1000;
-/** Un tick más viejo que esto ya no es de "esta hora": se saltea en vez de enviar a destiempo. */
+/** Un tick más viejo que esto se saltea en vez de enviar a destiempo. */
 const STALE_TICK_MS = 90 * 60 * 1000;
 const MS_PER_HOUR = 60 * 60 * 1000;
 const MS_PER_DAY = 24 * MS_PER_HOUR;
 const HOUR_PARAM_PATTERN = /^\d{1,2}$/;
-// Header que Vercel documenta en cada invocación de cron: el schedule tal cual ("0 14 * * *")
+// Header de Vercel con el schedule del cron ("0 14 * * *")
 const SCHEDULE_HEADER_PATTERN = /^\s*\d{1,2}\s+(\d{1,2})\s+\*\s+\*\s+\*\s*$/;
 
 /**
  * Hora UTC (0-23) de este tick. En orden:
- * 1. `?h=H` en el path del cron (primario: vercel.json declara 24 paths `/api/cron/dispatch?h=0..23`);
+ * 1. `?h=H` en el path del cron (primario);
  * 2. el header `x-vercel-cron-schedule` (`M H * * *`);
- * 3. la hora actual UTC, con un warning (en Hobby el cron puede dispararse en cualquier minuto de su hora).
+ * 3. la hora actual UTC, con un warning.
  * Un `h` presente pero inválido no cae al resto: es un error.
  * @param {Object} req
  * @param {Date} now
@@ -49,7 +46,6 @@ export function resolveDispatchHour(req, now) {
 
 /**
  * Último `H:00Z` que no es posterior a `now`. Si el tick llega pasado el cambio de hora (jitter de Hobby),
- * la hora sigue siendo la que se programó.
  * @param {number} hour - 0-23
  * @param {Date} now
  * @returns {Date}
@@ -60,10 +56,8 @@ export function getDispatchInstant(hour, now) {
 }
 
 /**
- * Si la hora local `localHour` no existe en la fecha local de `dispatchInstant` (salto de horario de verano) y
- * `dispatchInstant` es la primera hora local que existe después del hueco. Detección exacta con la hora local
- * del instante y la de una hora antes: la anterior cae antes de `localHour` (en la misma fecha o en la
- * anterior) y la actual ya pasó `localHour`.
+ * Indica si la hora local `localHour` no existe ese día (salto de horario de verano) y `dispatchInstant` es la primera
+ * hora local posterior al hueco.
  * @param {string} timeZone
  * @param {number} localHour
  * @param {Date} dispatchInstant
@@ -80,10 +74,9 @@ function isFirstHourAfterSkippedHour(timeZone, localHour, dispatchInstant) {
 }
 
 /**
- * Unidades de trabajo que corresponden al instante del tick: un job de zona corre para un grupo si en esa zona
- * la hora local en `dispatchInstant` es la del job o, cuando el horario de verano salta justo esa hora (p. ej.
- * 00:00 en America/Santiago), si es la primera hora local que existe después del hueco; no hay recuperación de
- * otras horas perdidas. La clave única del ledger evita duplicados. Los jobs globales, si la hora UTC coincide.
+ * Unidades de trabajo que corresponden al instante del tick: un job de zona corre para un grupo si su hora local en
+ * `dispatchInstant` es la del job o, si el horario de verano salta esa hora, la primera hora local posterior al hueco.
+ * Los jobs globales corren si la hora UTC coincide. La clave única del ledger evita duplicados.
  * @param {Map<string, import('../../services/cron/timezoneGroups.js').TimezoneGroup>} groups
  * @param {Date} dispatchInstant
  * @param {Date} now
@@ -121,15 +114,13 @@ export function planWorkUnits(groups, dispatchInstant, now) {
 }
 
 /**
- * Unidades de reintento: las del ledger que quedaron `failed` (p. ej. cortadas por el deadline) o `claimed` con el
- * lease vencido (la función murió) en el día local vigente de su zona. Vercel no reintenta crons, así que cada tick
- * revisa el día en curso de todas las zonas con UNA consulta indexada (`localDate` + `status`). Reclamarlas es
- * atómico y retoman desde el cursor guardado; una unidad que ya agotó MAX_UNIT_ATTEMPTS intentos no se vuelve a
- * planear; la clave única del ledger y la dedup por usuario evitan duplicados.
+ * Unidades de reintento: las del ledger `failed` o `claimed` con el lease vencido, en el día local vigente de su zona.
+ * Reclamarlas es atómico y retoman desde el cursor; una unidad que agotó MAX_UNIT_ATTEMPTS no se vuelve a planear.
  * @param {Map<string, import('../../services/cron/timezoneGroups.js').TimezoneGroup>} groups
  * @param {Date} dispatchInstant
  * @param {Date} now
- * @param {import('../../services/cron/workUnitRunner.js').WorkUnit[]} plannedUnits - Unidades nuevas de este tick (no se repiten)
+ * @param {import('../../services/cron/workUnitRunner.js').WorkUnit[]} plannedUnits - Unidades nuevas de este tick (no
+ * se repiten)
  * @returns {Promise<import('../../services/cron/workUnitRunner.js').WorkUnit[]>}
  */
 export async function planRetryUnits(groups, dispatchInstant, now, plannedUnits) {
@@ -183,9 +174,8 @@ export async function planRetryUnits(groups, dispatchInstant, now, plannedUnits)
 }
 
 /**
- * Unidades que llegaron al tope de intentos y quedaron incompletas sin que su dueño lo registrara (la función murió
- * en el último intento, así que sigue `claimed` con el lease vencido). Se registran en error una sola vez y se
- * marcan `exhausted` para que no se vuelvan a loguear.
+ * Unidades que llegaron al tope de intentos y quedaron incompletas sin que su dueño lo registrara. Se registran en
+ * error una sola vez y se marcan `exhausted`.
  * @param {Object} filter - Filtro del ledger con las unidades agotadas e incompletas
  */
 async function markExhaustedRuns(filter) {
@@ -206,23 +196,17 @@ async function markExhaustedRuns(filter) {
 }
 
 /**
- * Dispatcher horario. Vercel Hobby solo admite crons diarios, así que vercel.json declara 24 entradas
- * (`0 H * * *` -> `/api/cron/dispatch?h=H`), una por hora UTC, y cada tick decide qué jobs tocan en cada zona.
- *
- * Contrato de fallos: una unidad que falla o se corta por el deadline queda `failed` en el ledger con su cursor, y
- * los ticks siguientes del mismo día local la retoman (ver `planRetryUnits`): primero corren las unidades nuevas de
- * la hora y después los reintentos, mientras alcance el margen de MAX_DISPATCH_MS. Una unidad se reintenta hasta
- * acumular MAX_UNIT_ATTEMPTS corridas seguidas sin avanzar el cursor; agotada queda `exhausted` y no se vuelve a
- * planear. Una unidad nueva que no llegó a reclamarse por falta de margen no se replanea. Pasado el día
- * local una unidad incompleta se pierde. Si algo falló o quedó sin correr, responde 500 (solo se ve en los logs de
- * cron de Vercel).
- * Los push pendientes los recupera el runner de cada unidad.
+ * Dispatcher horario. Vercel Hobby solo admite crons diarios: vercel.json declara 24 entradas (`0 H * * *` ->
+ * `/api/cron/dispatch?h=H`), una por hora UTC.
+ * Una unidad que falla o se corta por el deadline queda `failed` con su cursor y los ticks siguientes del mismo día
+ * local la retoman; pasado el día local se pierde.
+ * Responde 500 si algo falló o quedó sin correr.
  */
 export class CronDispatcher {
   /**
    * GET /api/cron/dispatch?h=H[&dryRun=1]
-   * `dryRun=1` solo se acepta fuera de producción (un preview puede apuntar a la base de producción): resuelve la
-   * hora y las unidades y devuelve lo que correría, sin ledger, sin notificaciones y sin push.
+   * `dryRun=1` solo se acepta fuera de producción: resuelve la hora y las unidades y devuelve lo que correría, sin
+   * ledger ni notificaciones.
    */
   static async dispatch(req, res) {
     const now = new Date();
@@ -263,12 +247,10 @@ export class CronDispatcher {
         );
       }
 
-      // Unidades nuevas de la hora primero; los reintentos del día van después con el margen que quede
       let retryUnits = [];
       try {
         retryUnits = await planRetryUnits(groups, dispatchInstant, now, units);
       } catch (error) {
-        // Sin reintentos igual corren las unidades nuevas de la hora
         console.error(chalk.red('[Cron] No se pudieron planear los reintentos:'), error);
       }
       const allUnits = [...units, ...retryUnits];
@@ -296,9 +278,8 @@ export class CronDispatcher {
   }
 
   /**
-   * Corre las unidades en orden hasta agotar el margen de tiempo. Las que no empiezan a tiempo no se reclaman, y
-   * una unidad en curso corta entre lotes al llegar al mismo límite (queda `failed` con su cursor, y un tick
-   * posterior del mismo día local la retoma).
+   * Corre las unidades en orden hasta agotar el margen de tiempo; una unidad en curso corta entre lotes (queda `failed`
+   * con su cursor).
    * @param {import('../../services/cron/workUnitRunner.js').WorkUnit[]} units
    */
   static async #runUntilDeadline(units) {
@@ -306,7 +287,7 @@ export class CronDispatcher {
     const results = [];
 
     for (const unit of units) {
-      // Sin margen para avanzar, reclamar solo gastaría un intento: queda sin correr (ver MIN_UNIT_BUDGET_MS)
+      // Sin margen para avanzar queda sin correr (ver MIN_UNIT_BUDGET_MS)
       if (startedAt + MAX_DISPATCH_MS - Date.now() < MIN_UNIT_BUDGET_MS) break;
       results.push(await runWorkUnit(unit, { deadline: startedAt + MAX_DISPATCH_MS }));
     }

@@ -12,9 +12,9 @@ function toMinutesOfDay(hourMinute) {
 }
 
 /**
- * Evaluadores puros por condición: cada uno recibe el valor configurado y el contexto del evento y responde
- * si el evento los cumple. Qué condiciones admite cada evento lo define `ALLOWED_CONDITIONS_BY_TRIGGER`.
- * `sameWindow` no filtra eventos: cambia cómo se cuenta el progreso (ver `evaluateAchievementConditions`).
+ * Evaluadores puros por condición: reciben el valor configurado y el contexto del evento y responden si el evento los
+ * cumple.
+ * `sameWindow` no filtra eventos: cambia cómo se cuenta el progreso.
  * @type {Object<string, (conditionValue: any, context: EvaluationContext) => boolean>}
  */
 const CONDITION_EVALUATORS = {
@@ -40,9 +40,8 @@ const CONDITION_EVALUATORS = {
 };
 
 /**
- * Identidad de la instancia de franja a la que pertenece el evento, ordenable como string (`YYYY-MM-DD`).
- * Con franja horaria es la fecha local en que EMPEZÓ la franja (una franja nocturna que cruza la medianoche
- * pertenece al día en que arrancó); sin franja es el día calendario local del usuario.
+ * Identidad de la instancia de franja a la que pertenece el evento (`YYYY-MM-DD`, ordenable como string).
+ * Con franja es la fecha local en que EMPEZÓ la franja; sin franja, el día calendario local del usuario.
  * @param {{start: string, end: string}|undefined} timeWindow
  * @param {EvaluationContext} context
  * @returns {string}
@@ -57,8 +56,7 @@ function getWindowKey(timeWindow, { occurredAt, timezone }) {
 }
 
 /**
- * Instancia de franja vigente para un usuario "ahora": la misma clave que el evaluador le asignaría a un evento
- * de este instante. Sirve para saber si el progreso guardado (`window.key`) es de la franja actual o de una vieja.
+ * Instancia de franja vigente para un usuario "ahora".
  * @param {Object|null|undefined} conditions - Condiciones de un logro con `sameWindow`
  * @param {string} timezone - Zona IANA del usuario
  * @param {Date} [now]
@@ -69,8 +67,8 @@ export function getCurrentWindowKey(conditions, timezone, now = new Date()) {
 }
 
 /**
- * Evalúa las condiciones de un logro contra un evento. Es pura: solo usa el instante del SERVIDOR (`occurredAt`)
- * y la zona del usuario; cualquier hora que mande el cliente no entra acá.
+ * Evalúa las condiciones de un logro contra un evento. Es pura: solo usa el instante del servidor (`occurredAt`) y la
+ * zona del usuario.
  * Las condiciones se combinan con AND. Un logro sin condiciones siempre pasa.
  * @param {Object|null|undefined} conditions - `{ timeWindow?, sameWindow?, maxDurationHours? }`
  * @param {EvaluationContext} context

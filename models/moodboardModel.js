@@ -24,7 +24,7 @@ const moodboardSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
       required: true,
-      unique: true, // Garantiza 1 moodboard por usuario
+      unique: true,
     },
     images: [
       {

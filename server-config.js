@@ -7,7 +7,6 @@ import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { UserServiceHelpers } from './services/helpers/userServiceHelpers.js';
 
-// Para obtener __dirname en ES modules
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
@@ -40,7 +39,6 @@ export async function connectMongo() {
   return connectPromise;
 }
 
-// Configuración del servidor
 export const createServer = () => {
   try {
     UserServiceHelpers.getJwtSecret();
@@ -119,7 +117,6 @@ function getAllowedOrigins() {
   return [...origins];
 }
 
-// Función para iniciar el servidor
 export const startServer = (app, PORT) => {
   app.listen(PORT, () => {
     console.log(

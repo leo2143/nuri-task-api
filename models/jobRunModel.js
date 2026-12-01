@@ -45,7 +45,7 @@ const jobRunSchema = new mongoose.Schema(
       type: Number,
       default: null,
     },
-    // Corridas seguidas sin avanzar el cursor (el claim inicial cuenta 1; vuelve a 1 al guardar cursor); tope: MAX_UNIT_ATTEMPTS
+    // Corridas seguidas sin avanzar el cursor (tope: MAX_UNIT_ATTEMPTS)
     attempts: {
       type: Number,
       default: 1,
@@ -66,7 +66,6 @@ const jobRunSchema = new mongoose.Schema(
 );
 
 jobRunSchema.index({ job: 1, timezone: 1, localDate: 1 }, { unique: true });
-// Reintentos del dispatcher: unidades `failed`/`claimed` de los días locales vigentes
 jobRunSchema.index({ localDate: 1, status: 1 });
 jobRunSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
