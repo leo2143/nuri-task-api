@@ -7,6 +7,7 @@ import User from '../models/userModel.js';
 import Moodboard from '../models/moodboardModel.js';
 import { PushNotificationService } from './pushNotificationService.js';
 import { NotificationService } from './notificationService.js';
+import { FREE_GOALS_LIMIT } from './helpers/goalQuota.js';
 import { addDaysToYmd, getFloatingDayRange, getLocalDayRange, toLocalYmd } from './helpers/dateTime.js';
 import chalk from 'chalk';
 
@@ -44,7 +45,6 @@ const MOODBOARD_STALE_DAYS = 21;
 const PREMIUM_NAG_COOLDOWN_DAYS = 14;
 const OVERDUE_BACKLOG_DAYS = 7;
 const OVERDUE_BACKLOG_COOLDOWN_DAYS = 7;
-const FREE_GOALS_LIMIT = 2;
 // Usuarios por consulta de suscripciones push
 const PUSH_SUBSCRIPTION_BATCH_SIZE = 500;
 // Push enviados en paralelo
