@@ -43,7 +43,8 @@ export function resolveDispatchHour(req, now) {
 }
 
 /**
- * Último `H:00Z` que no es posterior a `now`. Si el tick llega pasado el cambio de hora (jitter de Hobby),
+ * Último `H:00Z` que no es posterior a `now`. Si el tick llega pasada la medianoche UTC (jitter de Hobby), es el del
+ * día anterior.
  * @param {number} hour - 0-23
  * @param {Date} now
  * @returns {Date}

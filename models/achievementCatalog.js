@@ -11,8 +11,8 @@ export const CONDITION_KEYS = ['timeWindow', 'sameWindow', 'maxDurationHours'];
 
 /**
  * Condiciones permitidas por evento. Un evento sin condiciones (streak:updated) las rechaza todas.
- * - timeWindow: franja horaria local del usuario, evaluada sobre el instante del evento
- * - sameWindow: el progreso solo cuenta eventos de una misma franja (o del mismo día local sin franja)
+ * - timeWindow: franja horaria ART, evaluada sobre el instante del evento
+ * - sameWindow: el progreso solo cuenta eventos de una misma franja (o del mismo día ART sin franja)
  * - maxDurationHours: tiempo máximo entre la creación y el primer cierre de la meta
  */
 export const ALLOWED_CONDITIONS_BY_TRIGGER = {

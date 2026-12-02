@@ -6,10 +6,10 @@ import { diffYmdDays } from './dateTime.js';
  */
 
 /**
- * Racha efectiva al leer: si pasó más de un día local desde la última actividad, la racha está rota (0).
- * No escribe nada. Una diferencia negativa (cambio de huso) cuenta como mismo día.
+ * Racha efectiva al leer: si pasó más de un día desde la última actividad, la racha está rota (0).
+ * No escribe nada. Una diferencia negativa cuenta como mismo día.
  * @param {{currentStreak?: number, lastActivityDay?: string|null}} metrics
- * @param {string} todayYmd - Día local de hoy del usuario
+ * @param {string} todayYmd - Día de hoy (ART)
  * @returns {number}
  */
 export function getEffectiveStreak(metrics, todayYmd) {
@@ -22,7 +22,7 @@ export function getEffectiveStreak(metrics, todayYmd) {
 /**
  * Qué le pasa a la racha cuando hay actividad en `day`.
  * - sin actividad previa: racha 1
- * - diff <= 0 (mismo día, o un día anterior por cambio de huso): la racha no cambia y `lastActivityDay` no retrocede
+ * - diff <= 0 (mismo día o un día anterior): la racha no cambia y `lastActivityDay` no retrocede
  * - diff 1: racha + 1
  * - diff > 1: la racha se reinicia en 1
  * @param {{currentStreak?: number, bestStreak?: number, lastActivityDay?: string|null}} previous - Documento previo
