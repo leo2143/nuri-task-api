@@ -1,12 +1,22 @@
 import mongoose from 'mongoose';
 import { paginationSchema, validateZod } from './zodHelpers.js';
 
+const DEFAULT_LIMIT = 10;
+const MAX_LIMIT = 100;
+
 export class PaginationDto {
   static schema = paginationSchema;
 
+  /** Límite entre 1 y MAX_LIMIT; ausente o inválido usa DEFAULT_LIMIT. */
+  static normalizeLimit(value) {
+    const limit = Math.trunc(Number(value));
+    if (!Number.isFinite(limit) || limit < 1) return DEFAULT_LIMIT;
+    return Math.min(limit, MAX_LIMIT);
+  }
+
   constructor(data) {
     this.cursor = data.cursor || null;
-    this.limit = Number(data.limit) || 10;
+    this.limit = PaginationDto.normalizeLimit(data.limit);
   }
 
   /**
