@@ -110,7 +110,7 @@ export async function planRetryUnits(dispatchInstant, now, plannedUnits) {
  * @param {Object} filter - Filtro del ledger con las unidades agotadas e incompletas
  */
 async function markExhaustedRuns(filter) {
-  const exhaustedRuns = await JobRun.find(filter).select('job attempts').lean();
+  const exhaustedRuns = await JobRun.find(filter).select('job attempts localDate').lean();
   if (exhaustedRuns.length === 0) return;
 
   await JobRun.updateMany(
@@ -217,7 +217,7 @@ export class CronDispatcher {
     const results = [];
 
     for (const unit of units) {
-      // Sin margen para avanzar queda sin correr (ver MIN_UNIT_BUDGET_MS)
+      // Sin margen para avanzar queda sin correr
       if (startedAt + MAX_DISPATCH_MS - Date.now() < MIN_UNIT_BUDGET_MS) break;
       results.push(await runWorkUnit(unit, { deadline: startedAt + MAX_DISPATCH_MS }));
     }
