@@ -6,17 +6,25 @@
     "title": "Aprender Node.js",
     "description": "Estudiar conceptos básicos de Node.js y Express",
     "priority": "high",
-    "dueDate": "2024-02-15T10:00:00.000Z",
+    "dueDate": {
+      "$date": "2026-12-10T12:00:00.000Z"
+    },
     "completed": false,
+    "isLocked": false,
+    "completedAt": null,
     "userId": {
-      "$oid": "68d2cf072897f6a7a500a4b5"
+      "$oid": "6981410957c57f40bd6c49b5"
     },
     "GoalId": {
       "$oid": "68d1e7f577ec3fe8073cef21"
     },
-    "createdAt": "2024-01-01T00:00:00.000Z",
-    "updatedAt": "2024-01-01T00:00:00.000Z",
-    "__v": 0
+    "deleted_at": null,
+    "createdAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    }
   },
   {
     "_id": {
@@ -25,17 +33,25 @@
     "title": "Crear API REST",
     "description": "Desarrollar una API REST completa con autenticación",
     "priority": "high",
-    "dueDate": "2024-02-20T15:30:00.000Z",
+    "dueDate": {
+      "$date": "2026-12-15T12:00:00.000Z"
+    },
     "completed": false,
+    "isLocked": false,
+    "completedAt": null,
     "userId": {
-      "$oid": "68d2cf072897f6a7a500a4b5"
+      "$oid": "6981410957c57f40bd6c49b5"
     },
     "GoalId": {
       "$oid": "68d1e7f577ec3fe8073cef21"
     },
-    "createdAt": "2024-01-01T00:00:00.000Z",
-    "updatedAt": "2024-01-01T00:00:00.000Z",
-    "__v": 0
+    "deleted_at": null,
+    "createdAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    }
   },
   {
     "_id": {
@@ -44,17 +60,27 @@
     "title": "Configurar MongoDB",
     "description": "Instalar y configurar MongoDB para el proyecto",
     "priority": "medium",
-    "dueDate": "2024-02-10T09:00:00.000Z",
+    "dueDate": {
+      "$date": "2026-11-29T12:00:00.000Z"
+    },
     "completed": true,
+    "isLocked": true,
+    "completedAt": {
+      "$date": "2026-11-29T14:00:00.000Z"
+    },
     "userId": {
-      "$oid": "68d2cf072897f6a7a500a4b5"
+      "$oid": "6981410957c57f40bd6c49b5"
     },
     "GoalId": {
       "$oid": "68d1e7f577ec3fe8073cef21"
     },
-    "createdAt": "2024-01-01T00:00:00.000Z",
-    "updatedAt": "2024-01-01T00:00:00.000Z",
-    "__v": 0
+    "deleted_at": null,
+    "createdAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-11-29T14:00:00.000Z"
+    }
   },
   {
     "_id": {
@@ -63,17 +89,25 @@
     "title": "Implementar JWT",
     "description": "Agregar autenticación JWT a la aplicación",
     "priority": "high",
-    "dueDate": "2024-02-18T12:00:00.000Z",
+    "dueDate": {
+      "$date": "2026-12-18T12:00:00.000Z"
+    },
     "completed": false,
+    "isLocked": false,
+    "completedAt": null,
     "userId": {
-      "$oid": "68d2cf072897f6a7a500a4b5"
+      "$oid": "6981410957c57f40bd6c49b5"
     },
     "GoalId": {
       "$oid": "68d1e7f577ec3fe8073cef21"
     },
-    "createdAt": "2024-01-01T00:00:00.000Z",
-    "updatedAt": "2024-01-01T00:00:00.000Z",
-    "__v": 0
+    "deleted_at": null,
+    "createdAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    }
   },
   {
     "_id": {
@@ -82,17 +116,25 @@
     "title": "Escribir documentación",
     "description": "Crear documentación completa del proyecto",
     "priority": "low",
-    "dueDate": "2024-02-25T16:00:00.000Z",
+    "dueDate": {
+      "$date": "2026-12-28T12:00:00.000Z"
+    },
     "completed": false,
+    "isLocked": false,
+    "completedAt": null,
     "userId": {
-      "$oid": "68d2cf072897f6a7a500a4b5"
+      "$oid": "6981410957c57f40bd6c49b5"
     },
     "GoalId": {
       "$oid": "68d1e7f577ec3fe8073cef21"
     },
-    "createdAt": "2024-01-01T00:00:00.000Z",
-    "updatedAt": "2024-01-01T00:00:00.000Z",
-    "__v": 0
+    "deleted_at": null,
+    "createdAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    }
   },
   {
     "_id": {
@@ -101,17 +143,25 @@
     "title": "Hacer pruebas unitarias",
     "description": "Implementar tests para todas las funcionalidades",
     "priority": "medium",
-    "dueDate": "2024-02-22T14:00:00.000Z",
+    "dueDate": {
+      "$date": "2026-12-22T12:00:00.000Z"
+    },
     "completed": false,
+    "isLocked": false,
+    "completedAt": null,
     "userId": {
-      "$oid": "68d2cf072897f6a7a500a4b5"
+      "$oid": "6981410957c57f40bd6c49b5"
     },
     "GoalId": {
       "$oid": "68d1e7f577ec3fe8073cef21"
     },
-    "createdAt": "2024-01-01T00:00:00.000Z",
-    "updatedAt": "2024-01-01T00:00:00.000Z",
-    "__v": 0
+    "deleted_at": null,
+    "createdAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    }
   },
   {
     "_id": {
@@ -120,17 +170,27 @@
     "title": "Diseñar interfaz de usuario",
     "description": "Crear mockups y prototipos de la interfaz para el portfolio",
     "priority": "medium",
-    "dueDate": "2024-02-12T11:00:00.000Z",
+    "dueDate": {
+      "$date": "2026-11-30T12:00:00.000Z"
+    },
     "completed": true,
+    "isLocked": true,
+    "completedAt": {
+      "$date": "2026-11-30T14:00:00.000Z"
+    },
     "userId": {
-      "$oid": "68d2cf072897f6a7a500a4b5"
+      "$oid": "6981410957c57f40bd6c49b5"
     },
     "GoalId": {
       "$oid": "68d1e7f577ec3fe8073cef22"
     },
-    "createdAt": "2024-01-01T00:00:00.000Z",
-    "updatedAt": "2024-01-01T00:00:00.000Z",
-    "__v": 0
+    "deleted_at": null,
+    "createdAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-11-30T14:00:00.000Z"
+    }
   },
   {
     "_id": {
@@ -139,17 +199,25 @@
     "title": "Desarrollar sección de proyectos",
     "description": "Crear la sección que muestre los proyectos del portfolio",
     "priority": "high",
-    "dueDate": "2024-02-28T17:00:00.000Z",
+    "dueDate": {
+      "$date": "2026-12-20T12:00:00.000Z"
+    },
     "completed": false,
+    "isLocked": false,
+    "completedAt": null,
     "userId": {
-      "$oid": "68d2cf072897f6a7a500a4b5"
+      "$oid": "6981410957c57f40bd6c49b5"
     },
     "GoalId": {
       "$oid": "68d1e7f577ec3fe8073cef22"
     },
-    "createdAt": "2024-01-01T00:00:00.000Z",
-    "updatedAt": "2024-01-01T00:00:00.000Z",
-    "__v": 0
+    "deleted_at": null,
+    "createdAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    }
   },
   {
     "_id": {
@@ -158,17 +226,25 @@
     "title": "Estudiar React Hooks",
     "description": "Aprender y practicar useState, useEffect, useContext",
     "priority": "high",
-    "dueDate": "2024-03-10T10:00:00.000Z",
+    "dueDate": {
+      "$date": "2026-12-12T12:00:00.000Z"
+    },
     "completed": false,
+    "isLocked": false,
+    "completedAt": null,
     "userId": {
-      "$oid": "68d2cf072897f6a7a500a4b5"
+      "$oid": "6981410957c57f40bd6c49b5"
     },
     "GoalId": {
       "$oid": "68d1e7f577ec3fe8073cef23"
     },
-    "createdAt": "2024-01-01T00:00:00.000Z",
-    "updatedAt": "2024-01-01T00:00:00.000Z",
-    "__v": 0
+    "deleted_at": null,
+    "createdAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    }
   },
   {
     "_id": {
@@ -177,17 +253,25 @@
     "title": "Crear proyecto con Redux",
     "description": "Desarrollar una aplicación práctica usando Redux para state management",
     "priority": "medium",
-    "dueDate": "2024-03-20T15:00:00.000Z",
+    "dueDate": {
+      "$date": "2027-01-08T12:00:00.000Z"
+    },
     "completed": false,
+    "isLocked": false,
+    "completedAt": null,
     "userId": {
-      "$oid": "68d2cf072897f6a7a500a4b5"
+      "$oid": "6981410957c57f40bd6c49b5"
     },
     "GoalId": {
       "$oid": "68d1e7f577ec3fe8073cef23"
     },
-    "createdAt": "2024-01-01T00:00:00.000Z",
-    "updatedAt": "2024-01-01T00:00:00.000Z",
-    "__v": 0
+    "deleted_at": null,
+    "createdAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    }
   },
   {
     "_id": {
@@ -196,17 +280,25 @@
     "title": "Estudiar servicios de AWS",
     "description": "Aprender EC2, S3, Lambda y otros servicios core de AWS",
     "priority": "high",
-    "dueDate": "2024-04-15T12:00:00.000Z",
+    "dueDate": {
+      "$date": "2027-01-15T12:00:00.000Z"
+    },
     "completed": false,
+    "isLocked": false,
+    "completedAt": null,
     "userId": {
-      "$oid": "68d2cf072897f6a7a500a4b5"
+      "$oid": "6981410957c57f40bd6c49b5"
     },
     "GoalId": {
       "$oid": "68d1e7f577ec3fe8073cef24"
     },
-    "createdAt": "2024-01-01T00:00:00.000Z",
-    "updatedAt": "2024-01-01T00:00:00.000Z",
-    "__v": 0
+    "deleted_at": null,
+    "createdAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    }
   },
   {
     "_id": {
@@ -215,17 +307,25 @@
     "title": "Realizar exámenes de práctica AWS",
     "description": "Hacer al menos 5 exámenes de práctica completos",
     "priority": "medium",
-    "dueDate": "2024-05-20T14:00:00.000Z",
+    "dueDate": {
+      "$date": "2027-02-12T12:00:00.000Z"
+    },
     "completed": false,
+    "isLocked": false,
+    "completedAt": null,
     "userId": {
-      "$oid": "68d2cf072897f6a7a500a4b5"
+      "$oid": "6981410957c57f40bd6c49b5"
     },
     "GoalId": {
       "$oid": "68d1e7f577ec3fe8073cef24"
     },
-    "createdAt": "2024-01-01T00:00:00.000Z",
-    "updatedAt": "2024-01-01T00:00:00.000Z",
-    "__v": 0
+    "deleted_at": null,
+    "createdAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    }
   },
   {
     "_id": {
@@ -234,17 +334,27 @@
     "title": "Configurar React Native environment",
     "description": "Instalar y configurar el entorno de desarrollo para React Native",
     "priority": "high",
-    "dueDate": "2024-02-05T09:00:00.000Z",
+    "dueDate": {
+      "$date": "2026-12-01T12:00:00.000Z"
+    },
     "completed": true,
+    "isLocked": true,
+    "completedAt": {
+      "$date": "2026-12-01T13:00:00.000Z"
+    },
     "userId": {
-      "$oid": "68d2cf072897f6a7a500a4b5"
+      "$oid": "6981410957c57f40bd6c49b5"
     },
     "GoalId": {
       "$oid": "68d1e7f577ec3fe8073cef26"
     },
-    "createdAt": "2024-01-01T00:00:00.000Z",
-    "updatedAt": "2024-01-01T00:00:00.000Z",
-    "__v": 0
+    "deleted_at": null,
+    "createdAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-01T13:00:00.000Z"
+    }
   },
   {
     "_id": {
@@ -253,17 +363,25 @@
     "title": "Desarrollar pantallas principales de la app",
     "description": "Crear las pantallas de login, home, profile y settings",
     "priority": "high",
-    "dueDate": "2024-03-15T16:00:00.000Z",
+    "dueDate": {
+      "$date": "2026-12-30T12:00:00.000Z"
+    },
     "completed": false,
+    "isLocked": false,
+    "completedAt": null,
     "userId": {
-      "$oid": "68d2cf072897f6a7a500a4b5"
+      "$oid": "6981410957c57f40bd6c49b5"
     },
     "GoalId": {
       "$oid": "68d1e7f577ec3fe8073cef26"
     },
-    "createdAt": "2024-01-01T00:00:00.000Z",
-    "updatedAt": "2024-01-01T00:00:00.000Z",
-    "__v": 0
+    "deleted_at": null,
+    "createdAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    }
   },
   {
     "_id": {
@@ -272,17 +390,25 @@
     "title": "Integrar Firebase Authentication",
     "description": "Implementar login con email/password y Google",
     "priority": "high",
-    "dueDate": "2024-03-25T11:00:00.000Z",
+    "dueDate": {
+      "$date": "2027-01-10T12:00:00.000Z"
+    },
     "completed": false,
+    "isLocked": false,
+    "completedAt": null,
     "userId": {
-      "$oid": "68d2cf072897f6a7a500a4b5"
+      "$oid": "6981410957c57f40bd6c49b5"
     },
     "GoalId": {
       "$oid": "68d1e7f577ec3fe8073cef26"
     },
-    "createdAt": "2024-01-01T00:00:00.000Z",
-    "updatedAt": "2024-01-01T00:00:00.000Z",
-    "__v": 0
+    "deleted_at": null,
+    "createdAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    }
   },
   {
     "_id": {
@@ -291,17 +417,27 @@
     "title": "Identificar proyectos open source interesantes",
     "description": "Buscar y seleccionar 3 proyectos activos para contribuir",
     "priority": "medium",
-    "dueDate": "2024-02-01T10:00:00.000Z",
+    "dueDate": {
+      "$date": "2026-12-01T12:00:00.000Z"
+    },
     "completed": true,
+    "isLocked": true,
+    "completedAt": {
+      "$date": "2026-12-01T17:30:00.000Z"
+    },
     "userId": {
-      "$oid": "68d2cf072897f6a7a500a4b5"
+      "$oid": "6981410957c57f40bd6c49b5"
     },
     "GoalId": {
       "$oid": "68d1e7f577ec3fe8073cef27"
     },
-    "createdAt": "2024-01-01T00:00:00.000Z",
-    "updatedAt": "2024-01-01T00:00:00.000Z",
-    "__v": 0
+    "deleted_at": null,
+    "createdAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-12-01T17:30:00.000Z"
+    }
   },
   {
     "_id": {
@@ -310,17 +446,25 @@
     "title": "Hacer primer Pull Request",
     "description": "Enviar mi primera contribución a un proyecto open source",
     "priority": "high",
-    "dueDate": "2024-02-20T14:00:00.000Z",
+    "dueDate": {
+      "$date": "2026-12-14T12:00:00.000Z"
+    },
     "completed": false,
+    "isLocked": false,
+    "completedAt": null,
     "userId": {
-      "$oid": "68d2cf072897f6a7a500a4b5"
+      "$oid": "6981410957c57f40bd6c49b5"
     },
     "GoalId": {
       "$oid": "68d1e7f577ec3fe8073cef27"
     },
-    "createdAt": "2024-01-01T00:00:00.000Z",
-    "updatedAt": "2024-01-01T00:00:00.000Z",
-    "__v": 0
+    "deleted_at": null,
+    "createdAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    }
   },
   {
     "_id": {
@@ -329,16 +473,82 @@
     "title": "Resolver issues del repositorio",
     "description": "Trabajar en al menos 3 issues etiquetados como 'good first issue'",
     "priority": "medium",
-    "dueDate": "2024-03-10T13:00:00.000Z",
+    "dueDate": {
+      "$date": "2027-01-05T12:00:00.000Z"
+    },
     "completed": false,
+    "isLocked": false,
+    "completedAt": null,
     "userId": {
-      "$oid": "68d2cf072897f6a7a500a4b5"
+      "$oid": "6981410957c57f40bd6c49b5"
     },
     "GoalId": {
       "$oid": "68d1e7f577ec3fe8073cef27"
     },
-    "createdAt": "2024-01-01T00:00:00.000Z",
-    "updatedAt": "2024-01-01T00:00:00.000Z",
-    "__v": 0
+    "deleted_at": null,
+    "createdAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "68d1e7f577ec3fe8073cea02"
+    },
+    "title": "Leer documentación técnica en inglés",
+    "description": "Leer artículos de documentación oficial sin traductor",
+    "priority": "low",
+    "dueDate": {
+      "$date": "2026-11-28T12:00:00.000Z"
+    },
+    "completed": true,
+    "isLocked": true,
+    "completedAt": {
+      "$date": "2026-11-28T15:00:00.000Z"
+    },
+    "userId": {
+      "$oid": "6981410957c57f40bd6c49b5"
+    },
+    "GoalId": {
+      "$oid": "68d1e7f577ec3fe8073cef25"
+    },
+    "deleted_at": null,
+    "createdAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-11-28T15:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "68d1e7f577ec3fe8073cea03"
+    },
+    "title": "Participar en discusiones técnicas",
+    "description": "Escribir en foros técnicos en inglés",
+    "priority": "low",
+    "dueDate": {
+      "$date": "2026-11-28T12:00:00.000Z"
+    },
+    "completed": true,
+    "isLocked": true,
+    "completedAt": {
+      "$date": "2026-11-28T16:00:00.000Z"
+    },
+    "userId": {
+      "$oid": "6981410957c57f40bd6c49b5"
+    },
+    "GoalId": {
+      "$oid": "68d1e7f577ec3fe8073cef25"
+    },
+    "deleted_at": null,
+    "createdAt": {
+      "$date": "2026-11-03T13:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-11-28T16:00:00.000Z"
+    }
   }
 ]

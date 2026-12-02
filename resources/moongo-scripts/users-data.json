@@ -1,135 +1,252 @@
 [
   {
-    "name": "leonardo",
-    "email": "leonardo@gmail.com",
-    "password": "$2b$10$rQZ8K9mN2pL3sT4uV5wX6yA7bC8dE9fG0hI1jK2lM3nO4pQ5rS6tU7vW8xY9zA",
-    "isAdmin": true,
-    "__v": 0,
-    "profileImageUrl": "https://cdn.myanimelist.net/images/characters/3/535003.jpg",
-    "subscription": {
-      "isActive": false
+    "_id": {
+      "$oid": "6981410957c57f40bd6c49b3"
     },
-    "createdAt": "2024-01-01T10:00:00.000Z",
-    "updatedAt": "2024-01-01T10:00:00.000Z"
+    "name": "leonardo",
+    "email": "leonardo@example.com",
+    "password": "$2b$10$6Dkt7BOt/.fTCg6VsZGG9u9oAdDB7/QHORmqZfQRRSvcxrDq8QIaG",
+    "isAdmin": true,
+    "subscription": {
+      "isActive": false,
+      "startDate": null,
+      "endDate": null
+    },
+    "onboardingCompleted": true,
+    "emailVerified": true,
+    "createdAt": {
+      "$date": "2026-11-01T10:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-11-01T10:00:00.000Z"
+    }
   },
   {
+    "_id": {
+      "$oid": "6981410957c57f40bd6c49b4"
+    },
     "name": "david",
-    "email": "david@gmail.com",
-    "password": "$2b$10$cqIOU92VnWkDL5UonfZXleb3JEa09HbKkrZxPhVJWsu.RUuSFkcJq",
+    "email": "david@example.com",
+    "password": "$2b$10$qG3irGdeYXDZlkyIX66sbOpc3G4byixky34c7bO.u.Jlh1PZNhrIi",
     "isAdmin": true,
-    "__v": 0,
-    "profileImageUrl": "https://cdn.myanimelist.net/images/characters/3/535003.jpg",
     "subscription": {
       "isActive": true,
       "startDate": {
-        "$date": "2025-12-15T02:31:20.290Z"
+        "$date": "2026-11-15T12:00:00.000Z"
       },
       "endDate": {
-        "$date": "2026-01-14T02:31:20.290Z"
+        "$date": "2026-12-15T12:00:00.000Z"
       }
     },
-    "createdAt": "2024-01-02T10:00:00.000Z",
-    "updatedAt": "2024-01-02T10:00:00.000Z"
-  },
-  {
-    "name": "Juan Pérez",
-    "email": "juan@ejemplo.com",
-    "password": "$2b$10$rQZ8K9mN2pL3sT4uV5wX6yA7bC8dE9fG0hI1jK2lM3nO4pQ5rS6tU7vW8xY9zA",
-    "isAdmin": false,
-    "__v": 0,
-    "createdAt": "2024-01-03T10:00:00.000Z",
-    "updatedAt": "2024-01-03T10:00:00.000Z"
-  },
-  {
-    "name": "María García",
-    "email": "maria@ejemplo.com",
-    "password": "$2b$10$rQZ8K9mN2pL3sT4uV5wX6yA7bC8dE9fG0hI1jK2lM3nO4pQ5rS6tU7vW8xY9zA",
-    "isAdmin": false,
-    "__v": 0,
-    "createdAt": "2024-01-04T10:00:00.000Z",
-    "updatedAt": "2024-01-04T10:00:00.000Z"
-  },
-  {
-    "name": "Carlos López",
-    "email": "carlos@ejemplo.com",
-    "password": "$2b$10$rQZ8K9mN2pL3sT4uV5wX6yA7bC8dE9fG0hI1jK2lM3nO4pQ5rS6tU7vW8xY9zA",
-    "isAdmin": false,
-    "__v": 0,
-    "createdAt": "2024-01-05T10:00:00.000Z",
-    "updatedAt": "2024-01-05T10:00:00.000Z"
-  },
-  {
-    "name": "Ana Martínez",
-    "email": "ana@ejemplo.com",
-    "password": "$2b$10$rQZ8K9mN2pL3sT4uV5wX6yA7bC8dE9fG0hI1jK2lM3nO4pQ5rS6tU7vW8xY9zA",
-    "isAdmin": false,
-    "__v": 0,
-    "createdAt": "2024-01-06T10:00:00.000Z",
-    "updatedAt": "2024-01-06T10:00:00.000Z"
-  },
-  {
-    "name": "Leo",
-    "email": "leitoorellana58@gmail.com",
-    "password": "$2b$10$syfrsQMebgjDvIvVLKe.geP2egWlVotQVUzRXTLf7W.AIZMQUy3Bu",
-    "isAdmin": false,
-    "__v": 0,
-    "resetPasswordExpires": null,
-    "resetPasswordToken": null,
-    "createdAt": "2024-01-07T10:00:00.000Z",
-    "updatedAt": "2024-01-07T10:00:00.000Z"
-  },
-  {
-    "name": "daniel",
-    "email": "fcorellana.26@gmail.com",
-    "password": "$2b$10$/pl/3.jx1lGhdggq2qgRN.u3oSj89gtUd2YEfBtzt1BAAYBH1cPIK",
-    "isAdmin": false,
-    "resetPasswordToken": null,
-    "resetPasswordExpires": null,
-    "__v": 0,
-    "createdAt": "2024-01-08T10:00:00.000Z",
-    "updatedAt": "2024-01-08T10:00:00.000Z"
-  },
-  {
-    "name": "leonardo david orellana",
-    "email": "david2@gmail.com",
-    "password": "$2b$10$nfKpXD2upC0myNhyj1pig.kpr0ym86XXkVLKjK3zfrB76u5/aOi92",
-    "isAdmin": true,
-    "resetPasswordToken": null,
-    "resetPasswordExpires": null,
-    "__v": 0,
-    "profileImageUrl": "https://cdn.myanimelist.net/images/characters/3/535003.jpg",
-    "subscription": {
-      "isActive": false
+    "onboardingCompleted": true,
+    "emailVerified": true,
+    "createdAt": {
+      "$date": "2026-11-02T10:00:00.000Z"
     },
-    "createdAt": "2024-01-09T10:00:00.000Z",
-    "updatedAt": "2024-01-09T10:00:00.000Z"
+    "updatedAt": {
+      "$date": "2026-11-02T10:00:00.000Z"
+    }
   },
   {
-    "name": "leonardo david orellana",
-    "email": "leitoorellana51@gmail.com",
-    "password": "$2b$10$BhU2MPuOD6JEBTe2rZY8xukOyxg2llVcvzsqpeq22ATmuDxzo7cSe",
-    "isAdmin": false,
-    "resetPasswordToken": null,
-    "resetPasswordExpires": null,
-    "__v": 0,
-    "createdAt": "2024-01-10T10:00:00.000Z",
-    "updatedAt": "2024-01-10T10:00:00.000Z"
-  },
-  {
-    "name": "Nuevo Usuario",
-    "email": "nuevo@example.com",
-    "password": "$2b$10$Dms2X94pcjfjjz1Uk0Z3YOMCd2zcZlKyo8HzFBitmZQoBwlsSK7xu",
+    "_id": {
+      "$oid": "6981410957c57f40bd6c49b5"
+    },
+    "name": "Juan Pérez",
+    "email": "juan@example.com",
+    "password": "$2b$10$xwdwEHLTQTcU7Gn0vN6u5uKlaZnraBYAlssvyiikffbesxL3rhF.K",
     "isAdmin": false,
     "subscription": {
       "isActive": false,
       "startDate": null,
       "endDate": null
     },
-    "resetPasswordToken": null,
-    "resetPasswordExpires": null,
-    "profileImageUrl": null,
-    "__v": 0,
-    "createdAt": "2024-01-11T10:00:00.000Z",
-    "updatedAt": "2024-01-11T10:00:00.000Z"
+    "onboardingCompleted": true,
+    "emailVerified": true,
+    "createdAt": {
+      "$date": "2026-11-03T10:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-11-03T10:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6981410957c57f40bd6c49b6"
+    },
+    "name": "María García",
+    "email": "maria@example.com",
+    "password": "$2b$10$H01IsdMe/CkWDvLHTb7GtO9vrnr5UA078RqspmQD5qy3ROkOgEsqO",
+    "isAdmin": false,
+    "subscription": {
+      "isActive": true,
+      "startDate": {
+        "$date": "2026-11-15T12:00:00.000Z"
+      },
+      "endDate": {
+        "$date": "2026-12-15T12:00:00.000Z"
+      }
+    },
+    "onboardingCompleted": true,
+    "emailVerified": true,
+    "createdAt": {
+      "$date": "2026-11-04T10:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-11-04T10:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6981410957c57f40bd6c49b7"
+    },
+    "name": "Carlos López",
+    "email": "carlos@example.com",
+    "password": "$2b$10$frh.fzqf1o0RCYh3eBdD0OYvhIFRUHPSHt1NYw.a19VlO/xFXZGaC",
+    "isAdmin": false,
+    "subscription": {
+      "isActive": false,
+      "startDate": null,
+      "endDate": null
+    },
+    "onboardingCompleted": true,
+    "emailVerified": true,
+    "createdAt": {
+      "$date": "2026-11-05T10:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-11-05T10:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6981410957c57f40bd6c49b8"
+    },
+    "name": "Ana Martínez",
+    "email": "ana@example.com",
+    "password": "$2b$10$KkW4gDxr8qCIm4v1Yt.Zdu.m1RdlovSGh.aqMPxzOBv7o7Of4oMay",
+    "isAdmin": false,
+    "subscription": {
+      "isActive": false,
+      "startDate": null,
+      "endDate": null
+    },
+    "onboardingCompleted": true,
+    "emailVerified": true,
+    "createdAt": {
+      "$date": "2026-11-06T10:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-11-06T10:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6981410957c57f40bd6c49b9"
+    },
+    "name": "Leo",
+    "email": "leo@example.com",
+    "password": "$2b$10$2Q3B3dQIgDycQSskUzJqju/DBzf1/vUJ11B64dr/uz6mc1wwlnKiW",
+    "isAdmin": false,
+    "subscription": {
+      "isActive": false,
+      "startDate": null,
+      "endDate": null
+    },
+    "onboardingCompleted": true,
+    "emailVerified": true,
+    "createdAt": {
+      "$date": "2026-11-07T10:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-11-07T10:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6981410957c57f40bd6c49ba"
+    },
+    "name": "daniel",
+    "email": "daniel@example.com",
+    "password": "$2b$10$KWscVocOSN.vp9YN/SRNMuzb3NbF0aFUnv9KNFVMaSv4d4YxBwqdC",
+    "isAdmin": false,
+    "subscription": {
+      "isActive": false,
+      "startDate": null,
+      "endDate": null
+    },
+    "onboardingCompleted": true,
+    "emailVerified": true,
+    "createdAt": {
+      "$date": "2026-11-08T10:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-11-08T10:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6981410957c57f40bd6c49bb"
+    },
+    "name": "leonardo david orellana",
+    "email": "leonardo2@example.com",
+    "password": "$2b$10$xNTDoYe82nwcm4my.k5MRO69UhjJSLttokCouV13ctmqZ.gfYZXvq",
+    "isAdmin": false,
+    "subscription": {
+      "isActive": false,
+      "startDate": null,
+      "endDate": null
+    },
+    "onboardingCompleted": true,
+    "emailVerified": true,
+    "createdAt": {
+      "$date": "2026-11-09T10:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-11-09T10:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6981410957c57f40bd6c49bc"
+    },
+    "name": "leonardo david orellana",
+    "email": "leonardo3@example.com",
+    "password": "$2b$10$9IFhzSCs/AE4JzU7P3r7iuOpPYSY6cOqJRKWtEix3gIXmoq2VYQ6y",
+    "isAdmin": false,
+    "subscription": {
+      "isActive": false,
+      "startDate": null,
+      "endDate": null
+    },
+    "onboardingCompleted": true,
+    "emailVerified": true,
+    "createdAt": {
+      "$date": "2026-11-10T10:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-11-10T10:00:00.000Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "6981410957c57f40bd6c49bd"
+    },
+    "name": "Nuevo Usuario",
+    "email": "nuevo@example.com",
+    "password": "$2b$10$9D.PAQNHuTYwmSNvOvwJqu0j3ZBh7cgFzJ.tC4O9l./s6/WDiiYYe",
+    "isAdmin": false,
+    "subscription": {
+      "isActive": false,
+      "startDate": null,
+      "endDate": null
+    },
+    "onboardingCompleted": true,
+    "emailVerified": true,
+    "createdAt": {
+      "$date": "2026-11-11T10:00:00.000Z"
+    },
+    "updatedAt": {
+      "$date": "2026-11-11T10:00:00.000Z"
+    }
   }
 ]

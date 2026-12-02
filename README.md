@@ -398,19 +398,35 @@ ${resetToken}
 
 ## 📊 Datos de Prueba
 
-Archivos de ejemplo en `resources/moongo-scripts/`:
+Seed para **desarrollo local** en `resources/moongo-scripts/`. Nunca lo importes en producción.
+
+Importá en este orden (los documentos se referencian por `_id`):
 
 ```bash
-# Importar con mongoimport
+mongoimport --db nuri-task-db --collection users \
+  --file resources/moongo-scripts/users-data.json --jsonArray
+
 mongoimport --db nuri-task-db --collection goals \
   --file resources/moongo-scripts/goals-data.json --jsonArray
+
+mongoimport --db nuri-task-db --collection todos \
+  --file resources/moongo-scripts/todos-data.json --jsonArray
 
 mongoimport --db nuri-task-db --collection metrics \
   --file resources/moongo-scripts/metrics-data.json --jsonArray
 
+mongoimport --db nuri-task-db --collection moodboards \
+  --file resources/moongo-scripts/moodboards-data.json --jsonArray
+
 mongoimport --db nuri-task-db --collection achievements \
   --file resources/moongo-scripts/achievements-data.json --jsonArray
 ```
+
+- Contraseña de todos los usuarios: `NuriSeed2026!`
+- Admins: `leonardo@example.com` y `david@example.com`
+- Premium: `david@example.com` y `maria@example.com`
+- Las metas y tareas son de `juan@example.com`.
+- Las fechas de las métricas son de fines de noviembre de 2026; la racha efectiva se reinicia si pasa más de un día sin actividad.
 
 ---
 

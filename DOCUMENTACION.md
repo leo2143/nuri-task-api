@@ -132,7 +132,7 @@ Vercel inyecta `VERCEL`, `VERCEL_URL`, `VERCEL_PROJECT_PRODUCTION_URL`. No hace 
 
 ### Datos de prueba
 
-En `resources/moongo-scripts/` hay JSON para `mongoimport` (users, todos, goals, metrics, achievements). Son fixtures locales, no runtime. Sonar los excluye del análisis (`.sonarcloud.properties`).
+En `resources/moongo-scripts/` hay JSON para `mongoimport` (users, goals, todos, metrics, moodboards, achievements), coherentes entre sí y con los esquemas actuales; el orden de importación y la contraseña seed están en el README. Son fixtures locales, no runtime. Sonar los excluye del análisis (`.sonarcloud.properties`).
 
 ---
 
