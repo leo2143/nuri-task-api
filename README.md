@@ -50,7 +50,7 @@ Celebramos tus progresos y te acompañamos en el camino, con mensajes cálidos y
 - [🏗️ Arquitectura](#️-arquitectura)
 - [🚀 Inicio Rápido](#-inicio-rápido)
 - [⚙️ Configuración](#️-configuración)
-- [📚 Documentación](#-documentación) — guía completa en [DOCUMENTACION.md](DOCUMENTACION.md)
+- [📚 Documentación](#-documentación)
 - [🔐 Autenticación](#-autenticación)
 - [🛠️ Scripts](#️-scripts)
 - [🌐 Despliegue](#-despliegue)
@@ -255,8 +255,6 @@ mongod --dbpath=/ruta/a/tu/carpeta/datos
 
 ## 📚 Documentación
 
-La explicación de arquitectura, modelo de datos, endpoints reales, Zod, auth, reglas de negocio e integraciones está en **[DOCUMENTACION.md](DOCUMENTACION.md)**. Este README es el arranque rápido; aquel es la referencia para la tesis.
-
 ### Swagger UI
 
 Documentación interactiva disponible en:
@@ -278,7 +276,7 @@ Esta solución está basada en el enfoque documentado (https://www.linkedin.com/
 
 ### Endpoints Principales
 
-La lista completa, con parámetros, cuerpos y respuestas, está en Swagger (`/api-docs`) y en [DOCUMENTACION.md](DOCUMENTACION.md). Resumen por módulo:
+La lista completa, con parámetros, cuerpos y respuestas, está en Swagger (`/api-docs`). Resumen por módulo:
 
 | Módulo | Prefijo | Qué cubre |
 |---|---|---|
