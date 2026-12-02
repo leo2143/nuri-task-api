@@ -3,7 +3,6 @@ import { NotFoundResponseModel, ErrorResponseModel, BadRequestResponseModel } fr
 import { SuccessResponseModel, CreatedResponseModel } from '../models/responseModel.js';
 import { CreateMoodboardDto, UpdateMoodboardDto, AddImageDto, UpdateImageDto } from '../models/dtos/moodboard/index.js';
 import { ErrorHandler } from './helpers/errorHandler.js';
-import { CloudinaryHelper } from './helpers/cloudinaryHelper.js';
 import { CloudinaryService } from './cloudinaryService.js';
 
 /**
@@ -185,7 +184,7 @@ export class MoodboardService {
       }
 
       // Si falla, solo queda una imagen huérfana
-      await CloudinaryHelper.deleteImage(imageUrl);
+      await CloudinaryService.deleteUnusedImage(imageUrl);
 
       return new SuccessResponseModel(moodboard, 'Imagen eliminada correctamente');
     } catch (error) {
@@ -230,7 +229,7 @@ export class MoodboardService {
         }
       }
 
-      const updatedMoodboard = await CloudinaryHelper.updateImageWithCleanup(
+      const updatedMoodboard = await CloudinaryService.updateImageWithCleanup(
         oldImageUrl,
         newImageUrl,
         async () => {

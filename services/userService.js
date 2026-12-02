@@ -29,7 +29,6 @@ import {
 import { UpdateProfileImageDto } from '../models/dtos/users/UpdateProfileImageDto.js';
 import { UserAchievementService } from './userAchievementService.js';
 import { hasPremiumAccess } from './helpers/premiumAccess.js';
-import { CloudinaryHelper } from './helpers/cloudinaryHelper.js';
 import { CloudinaryService } from './cloudinaryService.js';
 import { deleteUserOwnedDocuments } from './helpers/userOwnedDocuments.js';
 import { MercadoPagoService } from './mercadoPagoService.js';
@@ -195,7 +194,7 @@ export class UserService {
       }
 
       // Primero MongoDB, después Cloudinary
-      const updatedUser = await CloudinaryHelper.updateImageWithCleanup(
+      const updatedUser = await CloudinaryService.updateImageWithCleanup(
         oldImageUrl,
         cleanData.profileImageUrl,
         async () => {
@@ -234,7 +233,7 @@ export class UserService {
       user.profileImageUrl = null;
       const updatedUser = await user.save();
 
-      await CloudinaryHelper.deleteImage(oldImageUrl);
+      await CloudinaryService.deleteUnusedImage(oldImageUrl);
 
       const userResponse = UserServiceHelpers.sanitizeUser(updatedUser);
 

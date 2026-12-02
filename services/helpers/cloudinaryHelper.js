@@ -83,16 +83,5 @@ export class CloudinaryHelper {
       };
     }
   }
-
-  /** Guarda en Mongo primero y borra la imagen anterior de Cloudinary después. */
-  static async updateImageWithCleanup(oldImageUrl, newImageUrl, updateAndSaveFn) {
-    const updatedDocument = await updateAndSaveFn();
-
-    if (oldImageUrl && oldImageUrl !== newImageUrl) {
-      await this.deleteImage(oldImageUrl);
-    }
-
-    return updatedDocument;
-  }
 }
 
