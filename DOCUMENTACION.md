@@ -615,7 +615,7 @@ Efectos al completar: contadores de meta → `MetricsService.writeTaskMetrics` (
 | `task:goal-changed` | `TodoService.updateTodo` | suma 1, solo si la tarea pasa de una meta a OTRA (ambas no nulas y distintas); asignar o quitar la meta no cuenta. La respuesta lleva `meta.events` |
 | `streak:updated` | `MetricsService.afterActivityMetrics` | asigna el valor actual de la racha |
 
-`processEvent(trigger, userId, value, { occurredAt, startedAt })` evalúa las condiciones de cada logro activo con funciones puras (`services/achievementConditions.js`) y escribe el progreso con un pipeline de actualización atómico y upsert por `{ user, achievement }` (`services/helpers/achievementProgressPipeline.js`, driver nativo, MongoDB 4.2+). Solo cuenta el instante del SERVIDOR: `occurredAt` es el `completedAt` del reclamo de la tarea o el `firstCompletedAt` de la meta, nunca la hora de procesamiento ni una hora enviada por el cliente. Las franjas y los días se evalúan en ART.
+`processEvent(trigger, userId, value, { occurredAt, startedAt })` evalúa las condiciones de cada logro activo con funciones puras (`services/helpers/achievementConditions.js`) y escribe el progreso con un pipeline de actualización atómico y upsert por `{ user, achievement }` (`services/helpers/achievementProgressPipeline.js`, driver nativo, MongoDB 4.2+). Solo cuenta el instante del SERVIDOR: `occurredAt` es el `completedAt` del reclamo de la tarea o el `firstCompletedAt` de la meta, nunca la hora de procesamiento ni una hora enviada por el cliente. Las franjas y los días se evalúan en ART.
 
 Condiciones (`conditions`, combinadas con AND; cada evento admite solo algunas, otras responden 400):
 
