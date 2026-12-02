@@ -4,6 +4,7 @@ import { SuccessResponseModel, CreatedResponseModel } from '../models/responseMo
 import { CreateMoodboardDto, UpdateMoodboardDto, AddImageDto, UpdateImageDto } from '../models/dtos/moodboard/index.js';
 import { ErrorHandler } from './helpers/errorHandler.js';
 import { CloudinaryHelper } from './helpers/cloudinaryHelper.js';
+import { CloudinaryService } from './cloudinaryService.js';
 
 /**
  * Servicio para manejar la lógica de negocio del moodboard único del usuario
@@ -87,6 +88,15 @@ export class MoodboardService {
       }
 
       const cleanData = updateDto.toPlainObject();
+
+      const ownershipError = await CloudinaryService.ensureOwnedImages(
+        (cleanData.images || []).map(image => image.imageUrl),
+        userId
+      );
+      if (ownershipError) {
+        return ownershipError;
+      }
+
       const moodboard = await Moodboard.findOneAndUpdate({ userId }, cleanData, {
         new: true,
         runValidators: true,
@@ -124,6 +134,12 @@ export class MoodboardService {
       if (error) return error;
 
       const cleanImage = addImageDto.toPlainObject();
+
+      const ownershipError = await CloudinaryService.ensureOwnedImages([cleanImage.imageUrl], userId);
+      if (ownershipError) {
+        return ownershipError;
+      }
+
       const moodboard = await Moodboard.findOneAndUpdate(
         { userId },
         { $push: { images: cleanImage }, $set: { lastImageAddedAt: new Date() } },
@@ -206,6 +222,13 @@ export class MoodboardService {
 
       const oldImageUrl = cleanData.imageUrl !== undefined && cleanData.imageUrl !== image.imageUrl ? image.imageUrl : null;
       const newImageUrl = cleanData.imageUrl;
+
+      if (oldImageUrl) {
+        const ownershipError = await CloudinaryService.ensureOwnedImages([newImageUrl], userId);
+        if (ownershipError) {
+          return ownershipError;
+        }
+      }
 
       const updatedMoodboard = await CloudinaryHelper.updateImageWithCleanup(
         oldImageUrl,

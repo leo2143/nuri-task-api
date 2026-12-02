@@ -41,6 +41,13 @@ export class CloudinaryHelper {
 
   /** Elimina una imagen de Cloudinary; si ya no existe cuenta como éxito. */
   static async deleteImage(imageUrl) {
+    if (!this.isCloudinaryDeliveryUrl(imageUrl)) {
+      return {
+        success: false,
+        error: 'La URL no es una imagen de Cloudinary de este proyecto',
+      };
+    }
+
     const publicId = this.extractPublicId(imageUrl);
 
     if (!publicId) {

@@ -1,12 +1,12 @@
 import { z } from 'zod';
-import { imageUrlField, queryNumberField, validateZod } from '../zodHelpers.js';
+import { cloudinaryImageUrlField, queryNumberField, validateZod } from '../zodHelpers.js';
 
 /**
  * DTO para agregar una imagen a un moodboard
  */
 export class AddImageDto {
   static schema = z.object({
-    imageUrl: imageUrlField(true, 'La URL de la imagen'),
+    imageUrl: cloudinaryImageUrlField('La URL de la imagen'),
     imageAlt: z
       .string({ required_error: 'El texto alternativo es requerido y debe ser un string válido' })
       .trim()

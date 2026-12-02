@@ -1,12 +1,12 @@
 import { z } from 'zod';
-import { imageUrlField, validateZod } from '../zodHelpers.js';
+import { cloudinaryImageUrlField, validateZod } from '../zodHelpers.js';
 
 /**
  * DTO para actualizar solo la foto de perfil del usuario
  */
 export class UpdateProfileImageDto {
   static schema = z.object({
-    profileImageUrl: imageUrlField(true, 'La URL de la imagen de perfil'),
+    profileImageUrl: cloudinaryImageUrlField('La URL de la imagen de perfil'),
   });
 
   constructor(data) {

@@ -30,6 +30,7 @@ import { UpdateProfileImageDto } from '../models/dtos/users/UpdateProfileImageDt
 import { UserAchievementService } from './userAchievementService.js';
 import { hasPremiumAccess } from './helpers/premiumAccess.js';
 import { CloudinaryHelper } from './helpers/cloudinaryHelper.js';
+import { CloudinaryService } from './cloudinaryService.js';
 import { deleteUserOwnedDocuments } from './helpers/userOwnedDocuments.js';
 import { MercadoPagoService } from './mercadoPagoService.js';
 
@@ -187,6 +188,11 @@ export class UserService {
 
       const oldImageUrl = user.profileImageUrl;
       const cleanData = updateDto.toPlainObject();
+
+      const ownershipError = await CloudinaryService.ensureOwnedImages([cleanData.profileImageUrl], userId);
+      if (ownershipError) {
+        return ownershipError;
+      }
 
       // Primero MongoDB, después Cloudinary
       const updatedUser = await CloudinaryHelper.updateImageWithCleanup(
