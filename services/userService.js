@@ -27,11 +27,8 @@ import {
   UserFilterDto,
 } from '../models/dtos/users/index.js';
 import { UpdateProfileImageDto } from '../models/dtos/users/UpdateProfileImageDto.js';
-import { UpdateTimezoneDto } from '../models/dtos/users/UpdateTimezoneDto.js';
 import { UserAchievementService } from './userAchievementService.js';
 import { hasPremiumAccess } from './helpers/premiumAccess.js';
-import { syncUserTimezone, syncUserTimezoneBestEffort } from './helpers/userTimezoneSync.js';
-import { DEFAULT_TIMEZONE } from './helpers/dateTime.js';
 import { CloudinaryHelper } from './helpers/cloudinaryHelper.js';
 import { deleteUserOwnedDocuments } from './helpers/userOwnedDocuments.js';
 import { MercadoPagoService } from './mercadoPagoService.js';
@@ -150,7 +147,7 @@ export class UserService {
   static async getProfile(userId) {
     try {
       const user = await User.findById(userId).select(
-        'name email subscription profileImageUrl googleId emailVerified isAdmin onboardingCompleted timezone'
+        'name email subscription profileImageUrl googleId emailVerified isAdmin onboardingCompleted'
       );
       
       if (!user) {
@@ -485,11 +482,10 @@ export class UserService {
    * Autentica un usuario y genera un token JWT
    * @param {string} email
    * @param {string} password
-   * @param {string} [timezone] - Zona del dispositivo (opcional)
    */
-  static async loginUser(email, password, timezone) {
+  static async loginUser(email, password) {
     try {
-      const loginDto = new LoginUserDto({ email, password, timezone });
+      const loginDto = new LoginUserDto({ email, password });
 
       const validation = loginDto.validate();
       if (!validation.isValid) {
@@ -512,8 +508,6 @@ export class UserService {
       if (!isPasswordValid) {
         return new ErrorResponseModel('Credenciales inválidas');
       }
-
-      await syncUserTimezoneBestEffort(user, cleanData.timezone);
 
       const payload = UserServiceHelpers.createJWTPayload(user);
       const token = UserServiceHelpers.generateJWT(payload);
@@ -759,39 +753,6 @@ export class UserService {
     });
   }
 
-  /**
-   * Sincroniza la zona horaria del usuario autenticado con la del dispositivo.
-   * Una zona inválida se descarta sin error; si ambas tienen la misma clave canónica no se escribe nada.
-   * @param {string} userId
-   * @param {Object} body - { timezone }
-   * @returns {Promise<SuccessResponseModel|BadRequestResponseModel|NotFoundResponseModel|ErrorResponseModel>}
-   *   data: { timezone, updated }
-   */
-  static async updateTimezone(userId, body) {
-    try {
-      const timezoneDto = new UpdateTimezoneDto(body || {});
-      const validation = timezoneDto.validate();
-      if (!validation.isValid) {
-        return new BadRequestResponseModel(validation.errors.join(', '));
-      }
-
-      const user = await User.findById(userId).select('timezone');
-      if (!user) {
-        return new NotFoundResponseModel('Usuario no encontrado');
-      }
-
-      const updated = await syncUserTimezone(user, timezoneDto.toPlainObject().timezone);
-
-      return new SuccessResponseModel(
-        { timezone: user.timezone ?? DEFAULT_TIMEZONE, updated },
-        updated ? 'Zona horaria actualizada' : 'La zona horaria no cambió'
-      );
-    } catch (error) {
-      console.error(chalk.red('Error al actualizar la zona horaria:', error));
-      return new ErrorResponseModel('Error al actualizar la zona horaria');
-    }
-  }
-
   static async completeOnboarding(userId) {
     try {
       const user = await User.findById(userId);
@@ -812,9 +773,8 @@ export class UserService {
   /**
    * Verifica el email del usuario mediante token
    * @param {string} token
-   * @param {string} [timezone] - Zona del dispositivo (opcional)
    */
-  static async verifyEmail(token, timezone) {
+  static async verifyEmail(token) {
     try {
       const tokenDto = new TokenDto({ token });
       const validation = tokenDto.validate();
@@ -836,8 +796,6 @@ export class UserService {
       user.emailVerificationToken = null;
       user.emailVerificationExpires = null;
       await user.save();
-
-      await syncUserTimezoneBestEffort(user, new UpdateTimezoneDto({ timezone }).toPlainObject().timezone);
 
       const payload = UserServiceHelpers.createJWTPayload(user);
       const authToken = UserServiceHelpers.generateJWT(payload);
