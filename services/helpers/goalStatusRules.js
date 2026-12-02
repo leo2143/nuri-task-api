@@ -5,21 +5,12 @@
 export const COMPLETED_GOAL_STATUS_MESSAGE =
   'Esta meta ya está completada. Si querés retomarla, reabrila desde su detalle.';
 
-/**
- * Indica si el cambio de status es una reapertura (completed -> active).
- * @param {string} currentStatus
- * @param {string} nextStatus
- * @returns {boolean}
- */
+/** true si el cambio de status es una reapertura (completed -> active). */
 export function isReopenTransition(currentStatus, nextStatus) {
   return currentStatus === 'completed' && nextStatus === 'active';
 }
 
-/**
- * @param {string} currentStatus
- * @param {string} nextStatus
- * @returns {string|null} Mensaje de error o null si la transición es válida
- */
+/** Mensaje de error si la transición de status no está permitida; null si es válida. */
 export function getStatusTransitionError(currentStatus, nextStatus) {
   if (!nextStatus || currentStatus === nextStatus) return null;
 
@@ -36,11 +27,7 @@ export function getStatusTransitionError(currentStatus, nextStatus) {
   return null;
 }
 
-/**
- * Cerrar exige al menos un hijo y que todas las tareas y submetas estén hechas.
- * @param {{ totalTasks?: number, completedTasks?: number, totalSubGoals?: number, completedSubGoals?: number }} goal
- * @returns {string|null}
- */
+/** Mensaje de error si la meta no se puede cerrar (exige al menos un hijo y todos hechos); null si se puede. */
 export function getCompleteEligibilityError(goal) {
   const totalTasks = goal.totalTasks || 0;
   const totalSubGoals = goal.totalSubGoals || 0;

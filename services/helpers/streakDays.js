@@ -1,17 +1,6 @@
 import { diffYmdDays } from './dateTime.js';
 
-/**
- * Reglas de rachas sobre claves de día local `YYYY-MM-DD` (nunca ms / 24h).
- * Un día activo es cualquier día local en que el usuario completó una tarea o una meta.
- */
-
-/**
- * Racha efectiva al leer: si pasó más de un día desde la última actividad, la racha está rota (0).
- * No escribe nada. Una diferencia negativa cuenta como mismo día.
- * @param {{currentStreak?: number, lastActivityDay?: string|null}} metrics
- * @param {string} todayYmd - Día de hoy (ART)
- * @returns {number}
- */
+/** Racha vigente al leer: 0 si pasó más de un día desde la última actividad. No escribe. */
 export function getEffectiveStreak(metrics, todayYmd) {
   const storedStreak = metrics.currentStreak ?? 0;
   if (!metrics.lastActivityDay) return storedStreak;
@@ -20,20 +9,11 @@ export function getEffectiveStreak(metrics, todayYmd) {
 }
 
 /**
- * Qué le pasa a la racha cuando hay actividad en `day`.
+ * Racha tras una actividad en `day` (día activo = día local con una tarea o una meta completada).
  * - sin actividad previa: racha 1
  * - diff <= 0 (mismo día o un día anterior): la racha no cambia y `lastActivityDay` no retrocede
  * - diff 1: racha + 1
  * - diff > 1: la racha se reinicia en 1
- * @param {{currentStreak?: number, bestStreak?: number, lastActivityDay?: string|null}} previous - Documento previo
- * @param {string} day - Día local de la actividad
- * @returns {{
- *   currentStreak: number,
- *   bestStreak: number,
- *   lastActivityDay: string,
- *   prevEffectiveStreak: number,
- *   streakIncreased: boolean
- * }}
  */
 export function describeStreakTransition(previous, day) {
   const storedStreak = previous.currentStreak ?? 0;

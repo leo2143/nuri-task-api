@@ -7,12 +7,7 @@ import {
   isDueDateInPast,
 } from '../../services/helpers/dueDateRules.js';
 
-/**
- * Corre un schema Zod y lo adapta a { isValid, errors }.
- * @param {import('zod').ZodTypeAny} schema
- * @param {Object} data
- * @returns {{ isValid: boolean, errors: string[], data: Object|null }}
- */
+/** Une los errores de varias validaciones. */
 export function mergeValidations(...results) {
   const errors = results.flatMap(result => result.errors);
   return { isValid: errors.length === 0, errors };
@@ -36,6 +31,7 @@ export function toInclusiveDueDateTo(value) {
   return date;
 }
 
+/** Corre un schema Zod y lo adapta a { isValid, errors, data }; `data` es null si es inválido. */
 export function validateZod(schema, data) {
   const result = schema.safeParse(data);
   if (result.success) {
@@ -122,20 +118,13 @@ export const optionalDescriptionField = z
   .max(100, 'La descripción no puede superar los 100 caracteres')
   .optional();
 
-/**
- * Fecha límite flotante (calendario, sin zona horaria): opcional, nullable y con formato de fecha válido.
- */
+/** Fecha límite flotante (calendario, sin zona horaria): opcional, nullable y con formato de fecha válido. */
 export const optionalDueDateField = z
   .union([z.date(), z.string(), z.null()])
   .optional()
   .refine(value => !value || !Number.isNaN(new Date(value).getTime()), DUE_DATE_INVALID_MESSAGE);
 
-/**
- * Fecha límite flotante que no puede estar antes de "hoy". Solo para DTOs de creación.
- * "Hoy" se evalúa en ART en cada validación.
- * @param {Object} [options]
- * @param {string} [options.message]
- */
+/** Fecha límite flotante no anterior a "hoy" (ART, evaluado en cada validación). Solo para DTOs de creación. */
 export function dueDateNotPastField({ message = DUE_DATE_PAST_MESSAGE } = {}) {
   return optionalDueDateField.refine(value => !isDueDateInPast(value), { message });
 }

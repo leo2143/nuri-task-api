@@ -5,11 +5,7 @@ import { hasPremiumAccess, PREMIUM_ACCESS_USER_SELECT } from './premiumAccess.js
 /** Máximo de metas (de cualquier estado, subetas incluidas) del plan gratuito. */
 export const FREE_GOALS_LIMIT = 6;
 
-/**
- * Cupo de metas de un usuario. Es la única regla de límite de metas.
- * @param {string} userId - ID del usuario
- * @returns {Promise<{limit: number|null, used: number, canCreate: boolean}>} `limit` es null si el acceso es Premium
- */
+/** Cupo de metas del usuario; `limit` es null con acceso Premium. */
 export async function getGoalQuota(userId) {
   const [user, used] = await Promise.all([
     User.findById(userId).select(PREMIUM_ACCESS_USER_SELECT).lean(),

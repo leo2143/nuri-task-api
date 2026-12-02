@@ -2,14 +2,7 @@ import Goal from '../../models/goalsModel.js';
 
 export const MAX_GOAL_DEPTH = 20;
 
-/**
- * Junta los IDs de todos los descendientes de una meta (hijos, nietos, ...), nivel por nivel.
- * Usa un set de visitados y un tope de profundidad, así un ciclo corrupto termina.
- * Toda lectura está acotada por userId.
- * @param {string|import('mongoose').Types.ObjectId} goalId - Meta de la que se parte (no se incluye en el resultado)
- * @param {string} userId - ID del dueño de las metas
- * @returns {Promise<string[]>} IDs de los descendientes
- */
+/** IDs de los descendientes de una meta (sin incluirla), acotado por userId; tolera ciclos corruptos. */
 export async function getDescendantIds(goalId, userId) {
   const visited = new Set([goalId.toString()]);
   const descendantIds = [];
@@ -33,16 +26,7 @@ export async function getDescendantIds(goalId, userId) {
   return descendantIds;
 }
 
-/**
- * Recorre la cadena de ancestros de una meta, del padre directo hacia arriba.
- * Usa un set de visitados y un tope de profundidad, así un ciclo corrupto en los datos termina.
- * Toda lectura está acotada por userId.
- * @param {string|import('mongoose').Types.ObjectId} goalId - Meta de la que se parte (no se incluye en el resultado)
- * @param {string} userId - ID del dueño de las metas
- * @returns {Promise<Array<{_id: import('mongoose').Types.ObjectId, parentGoalId:
- * import('mongoose').Types.ObjectId|null, status: string, firstCompletedAt: Date|null}>>}
- *   Ancestros ordenados del más cercano al más lejano
- */
+/** Ancestros de una meta (sin incluirla), del padre hacia arriba; tolera ciclos corruptos. */
 export async function getAncestorChain(goalId, userId) {
   const visited = new Set([goalId.toString()]);
   const ancestors = [];
@@ -66,14 +50,7 @@ export async function getAncestorChain(goalId, userId) {
 
 export const GOAL_CYCLE_MESSAGE = 'No se pueden vincular estas metas: una ya forma parte de la otra.';
 
-/**
- * Indica si colgar una meta debajo de otra crearía un ciclo:
- * la meta destino es la propia meta o uno de sus descendientes (la meta es ancestro del destino).
- * @param {string|import('mongoose').Types.ObjectId} goalId - Meta que se quiere mover
- * @param {string|import('mongoose').Types.ObjectId} newParentId - Meta bajo la que se quiere colgar
- * @param {string} userId - ID del dueño de las metas
- * @returns {Promise<boolean>} true si la vinculación formaría un ciclo
- */
+/** true si colgar goalId bajo newParentId crearía un ciclo. */
 export async function wouldCreateGoalCycle(goalId, newParentId, userId) {
   if (goalId.toString() === newParentId.toString()) return true;
 

@@ -1,16 +1,8 @@
 import { CloudinaryHelper } from './cloudinaryHelper.js';
 
-/**
- * Helpers de validación comunes reutilizables
- * @class ValidationHelpers
- * @description Contiene métodos de validación comunes que se repiten en múltiples DTOs
- */
+/** Validaciones de campos compartidas por varios DTOs. */
 export class ValidationHelpers {
-  /**
-   * Coerce query/body a boolean. Acepta true/false y "true"/"false".
-   * @param {*} value
-   * @returns {boolean|undefined|null} undefined si falta; null si no es parseable
-   */
+  /** Boolean desde true/false o "true"/"false"; undefined si falta (undefined, null o ''), null si no es parseable. */
   static parseBoolean(value) {
     if (value === undefined || value === null || value === '') {
       return undefined;
@@ -24,11 +16,7 @@ export class ValidationHelpers {
     return null;
   }
 
-  /**
-   * Coerce query/body a number. Acepta number y string numérico.
-   * @param {*} value
-   * @returns {number|undefined|null} undefined si falta; null si no es parseable
-   */
+  /** Number desde number o string numérico; undefined si falta (undefined, null o ''), null si no es parseable. */
   static parseNumber(value) {
     if (value === undefined || value === null || value === '') {
       return undefined;
@@ -44,13 +32,7 @@ export class ValidationHelpers {
     }
     return null;
   }
-  /**
-   * Valida una URL de imagen
-   * @param {string} imageUrl - URL de la imagen a validar
-   * @param {boolean} required - Si el campo es requerido (default: true)
-   * @param {string} fieldName - Nombre del campo para el mensaje de error (default: 'La URL de la imagen')
-   * @returns {string|null} Mensaje de error o null si es válido
-   */
+  /** Error si la URL falta (con `required`) o no es un string no vacío; null si es válida. */
   static validateImageUrl(imageUrl, required = true, fieldName = 'La URL de la imagen') {
     if (imageUrl === undefined || imageUrl === null) {
       if (required) {
@@ -69,13 +51,7 @@ export class ValidationHelpers {
     return null;
   }
 
-  /**
-   * Valida que la URL sea de entrega de Cloudinary de este proyecto.
-   * @param {string} imageUrl - URL a validar
-   * @param {boolean} [required=true] - Si el campo es requerido
-   * @param {string} [fieldName='La URL de la imagen'] - Nombre del campo para el mensaje
-   * @returns {string|null} Mensaje de error o null si es válido
-   */
+  /** Error si la URL no es válida o no es de entrega de Cloudinary de este proyecto; null si es válida. */
   static validateCloudinaryImageUrl(imageUrl, required = true, fieldName = 'La URL de la imagen') {
     const baseError = this.validateImageUrl(imageUrl, required, fieldName);
     if (baseError) {

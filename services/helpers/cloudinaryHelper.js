@@ -1,19 +1,7 @@
 import cloudinary from '../../config/cloudinary.js';
 
-/**
- * Helper para operaciones con Cloudinary
- */
 export class CloudinaryHelper {
-  /**
-   * Extrae el public_id de una URL de Cloudinary
-   * @param {string} cloudinaryUrl - URL completa de la imagen en Cloudinary
-   * @returns {string|null} - public_id extraído o null si no es válida
-   */
-  /**
-   * Comprueba que la URL sea de entrega de este cloud (http/https + res.cloudinary.com + CLOUDINARY_CLOUD_NAME).
-   * @param {string} imageUrl - URL a validar
-   * @returns {boolean}
-   */
+  /** true si es una URL http(s) de res.cloudinary.com bajo el cloud configurado en CLOUDINARY_CLOUD_NAME. */
   static isCloudinaryDeliveryUrl(imageUrl) {
     const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
     if (!cloudName || !imageUrl || typeof imageUrl !== 'string') {
@@ -34,6 +22,7 @@ export class CloudinaryHelper {
     }
   }
 
+  /** public_id de una URL de Cloudinary; null si no coincide. */
   static extractPublicId(cloudinaryUrl) {
     if (!cloudinaryUrl || typeof cloudinaryUrl !== 'string') {
       return null;
@@ -50,11 +39,7 @@ export class CloudinaryHelper {
     }
   }
 
-  /**
-   * Elimina una imagen de Cloudinary
-   * @param {string} imageUrl - URL completa de la imagen en Cloudinary
-   * @returns {Promise<{success: boolean, result?: object, error?: string}>}
-   */
+  /** Elimina una imagen de Cloudinary; si ya no existe cuenta como éxito. */
   static async deleteImage(imageUrl) {
     const publicId = this.extractPublicId(imageUrl);
 
@@ -92,14 +77,7 @@ export class CloudinaryHelper {
     }
   }
 
-  /**
-   * Actualiza un campo de imagen y elimina la imagen antigua de Cloudinary
-   * Sigue el patrón: actualizar en MongoDB PRIMERO, eliminar de Cloudinary DESPUÉS
-   * @param {string} oldImageUrl - URL de la imagen antigua (puede ser null/undefined)
-   * @param {string} newImageUrl - Nueva URL de la imagen
-   * @param {Function} updateAndSaveFn - Función async que actualiza el campo y guarda el documento
-   * @returns {Promise<Object>} Documento actualizado
-   */
+  /** Guarda en Mongo primero y borra la imagen anterior de Cloudinary después. */
   static async updateImageWithCleanup(oldImageUrl, newImageUrl, updateAndSaveFn) {
     const updatedDocument = await updateAndSaveFn();
 

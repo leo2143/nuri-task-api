@@ -1,27 +1,16 @@
 /**
- * Pipelines de actualización (MongoDB 4.2+) del progreso de un UserAchievement. Cada uno es UNA escritura atómica
- * con upsert por `{ user, achievement }`, aplicada con el driver nativo (Mongoose no castea pipelines).
- *
- * Reglas comunes:
- * - una fila `completed` queda congelada (conserva `currentCount` y `window`): un logro completado nunca se revierte
- * - el filtro del upsert NUNCA incluye `status`: una fila completada no coincidiría y el upsert intentaría insertar
- * otra (E11000)
+ * Pipelines de progreso de un UserAchievement: cada uno es UNA escritura atómica con upsert por `{ user, achievement }`,
+ * aplicada con el driver nativo (Mongoose no castea pipelines).
+ * - una fila `completed` queda congelada (conserva `currentCount` y `window`)
+ * - el filtro del upsert NUNCA incluye `status`: una fila completada no coincidiría y el upsert insertaría otra (E11000)
  */
 
 const isCompleted = { $eq: ['$status', 'completed'] };
 
-/**
- * Elige entre dejar la fila como está (completada) o aplicar el cambio.
- * @param {Object|string} frozenValue - Expresión cuando la fila ya está completada
- * @param {Object|string|number} activeValue - Expresión cuando la fila sigue en curso
- */
+/** `frozenValue` si la fila ya está completada; `activeValue` si sigue en curso. */
 const unlessCompleted = (frozenValue, activeValue) => ({ $cond: [isCompleted, frozenValue, activeValue] });
 
-/**
- * Valores por defecto y marcas de tiempo que un documento insertado por upsert recibiría del esquema.
- * @param {Object} progressFields - Campos de progreso a calcular en la misma etapa
- * @returns {Object[]}
- */
+/** Defaults y timestamps que el esquema daría a un documento insertado por upsert, más `progressFields`. */
 function withRowDefaults(progressFields) {
   return [
     {
@@ -44,10 +33,7 @@ export function buildIncrementProgressPipeline() {
   });
 }
 
-/**
- * Asigna el valor absoluto del progreso (`streak:updated`: la racha actual). Nunca baja una fila completada.
- * @param {number} value
- */
+/** Asigna el progreso absoluto (`streak:updated`: la racha actual); una fila completada no cambia. */
 export function buildAbsoluteProgressPipeline(value) {
   return withRowDefaults({
     currentCount: unlessCompleted('$currentCount', { $literal: value }),
@@ -61,7 +47,6 @@ export function buildAbsoluteProgressPipeline(value) {
  * - clave mayor (o sin franja guardada): reinicia en 1
  * - clave MENOR (evento tardío o fuera de orden): se ignora, sin reinicio ni suma
  * `currentCount` refleja el conteo de la instancia vigente.
- * @param {string} windowKey - Instancia del evento
  */
 export function buildWindowProgressPipeline(windowKey) {
   const eventKey = { $literal: windowKey };

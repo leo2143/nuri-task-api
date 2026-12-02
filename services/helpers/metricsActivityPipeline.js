@@ -3,9 +3,8 @@ import mongoose from 'mongoose';
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /**
- * Pipeline de actualización (MongoDB 4.2+) que registra una actividad (tarea o meta) en el documento de métricas
- * en UNA sola escritura atómica (sin load-modify-save: dos completados concurrentes perderían incrementos).
- *
+ * Pipeline que registra una actividad (tarea o meta) en las métricas en UNA sola escritura atómica
+ * (sin load-modify-save: dos completados concurrentes perderían incrementos).
  * Se usa con `findOneAndUpdate(..., { new: false })` para recibir el documento previo.
  *
  * Reglas (día activo = día local con una tarea o una meta completada):
@@ -14,14 +13,7 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
  * - diff 1: racha + 1; diff > 1: racha 1
  * - `bestStreak` = máximo(actual, nueva)
  * - la fila de historial del día la crea la primera actividad de cualquier tipo; cada tipo suma su propio contador
- * La diferencia de días usa `$dateFromString` sobre las claves (medianoches UTC) / 86400000, nunca `$dateDiff` (5.0+).
- *
- * @param {Object} activity
- * @param {'task'|'goal'} activity.kind - Tipo de actividad que se registra
- * @param {string} activity.day - Día local `YYYY-MM-DD` de la actividad
- * @param {Date} activity.dayStart - Instante de inicio de ese día local (se guarda como `history[].date`)
- * @param {Date} activity.occurredAt - Instante de la actividad (se guarda como `lastActivityDate`)
- * @returns {Object[]} Etapas del pipeline de actualización
+ * `dayStart` se guarda como `history[].date` y `occurredAt` como `lastActivityDate`.
  */
 export function buildActivityDayPipeline({ kind, day, dayStart, occurredAt }) {
   const taskIncrement = kind === 'task' ? 1 : 0;

@@ -26,9 +26,7 @@ export class UserServiceHelpers {
     return bcrypt.compare(plainPassword, DUMMY_PASSWORD_HASH);
   }
 
-  /**
-   * True si el token de verificación se emitió hace menos del cooldown de reenvío (60s).
-   */
+  /** true si el último envío fue hace menos del cooldown de reenvío. */
   static isVerificationResendOnCooldown(expiresAt) {
     if (!expiresAt) {
       return false;
@@ -53,9 +51,7 @@ export class UserServiceHelpers {
     return Date.now() + VERIFICATION_TOKEN_EXPIRATION_MS;
   }
 
-  /**
-   * Lee JWT_SECRET
-   */
+  /** JWT_SECRET; lanza si no está configurado. */
   static getJwtSecret() {
     const secret = process.env.JWT_SECRET?.trim();
     if (!secret) {
