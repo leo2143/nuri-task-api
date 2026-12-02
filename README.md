@@ -402,11 +402,14 @@ Archivos de ejemplo en `resources/moongo-scripts/`:
 
 ```bash
 # Importar con mongoimport
-mongoimport --db nuri-task-db --collection goals   --file resources/moongo-scripts/goals-data.json --jsonArray
+mongoimport --db nuri-task-db --collection goals \
+  --file resources/moongo-scripts/goals-data.json --jsonArray
 
-mongoimport --db nuri-task-db --collection metrics   --file resources/moongo-scripts/metrics-data.json --jsonArray
+mongoimport --db nuri-task-db --collection metrics \
+  --file resources/moongo-scripts/metrics-data.json --jsonArray
 
-mongoimport --db nuri-task-db --collection achievements   --file resources/moongo-scripts/achievements-data.json --jsonArray
+mongoimport --db nuri-task-db --collection achievements \
+  --file resources/moongo-scripts/achievements-data.json --jsonArray
 ```
 
 ---
