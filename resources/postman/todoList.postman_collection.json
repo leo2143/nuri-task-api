@@ -3,8 +3,7 @@
     "_postman_id": "cbbac50b-e2de-453b-aca8-9d7156566178",
     "name": "todoList",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "_exporter_id": "20131533",
-    "_collection_link": "https://go.postman.co/collection/20131533-cbbac50b-e2de-453b-aca8-9d7156566178?source=collection_link"
+    "description": "Colección de la API de Nuri. La autenticación usa la cookie HttpOnly `nuri_auth` que la API setea en el login (Postman la conserva en su cookie jar); el header `Authorization: Bearer` sigue aceptándose como alternativa. Definí `localhost` (por ejemplo en un environment) con la URL base. Usuarios de prueba: juan@example.com (usuario) y leonardo@example.com (admin), contraseña NuriSeed2026!."
   },
   "item": [
     {
@@ -67,7 +66,7 @@
               "variable": [
                 {
                   "key": "goalId",
-                  "value": "68d1e7f577ec3fe8073cef21"
+                  "value": "{{goalId}}"
                 }
               ]
             }
@@ -91,7 +90,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"title\": \"Nueva tarea\",\r\n    \"description\": \"Descripción de la nueva tarea\",\r\n    \"priority\": \"high\",\r\n    \"dueDate\": \"2024-12-31T23:59:59.000Z\",\r\n    \"GoalId\":\"68d1e7f577ec3fe8073cef22\"\r\n\r\n}",
+              "raw": "{\n    \"title\": \"Nueva tarea\",\n    \"description\": \"Descripción de la nueva tarea\",\n    \"priority\": \"high\",\n    \"dueDate\": \"2030-12-31\",\n    \"GoalId\": \"{{goalId}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -127,14 +126,14 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{localhost}}/api/todos/69101213d1b854487ccb89a7",
+              "raw": "{{localhost}}/api/todos/{{todoId}}",
               "host": [
                 "{{localhost}}"
               ],
               "path": [
                 "api",
                 "todos",
-                "69101213d1b854487ccb89a7"
+                "{{todoId}}"
               ]
             }
           },
@@ -157,7 +156,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"title\": \"Tarea actualizada\",\r\n    \"completed\": true,\r\n    \"priority\": \"medium\",\r\n    \"GoalId\":\"690a89556e4eb6dfe729668f\"\r\n}",
+              "raw": "{\n    \"title\": \"Tarea actualizada\",\n    \"priority\": \"medium\",\n    \"GoalId\": \"{{goalId}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -165,14 +164,14 @@
               }
             },
             "url": {
-              "raw": "{{localhost}}/api/todos/690a88f16e4eb6dfe7296686",
+              "raw": "{{localhost}}/api/todos/{{todoId}}",
               "host": [
                 "{{localhost}}"
               ],
               "path": [
                 "api",
                 "todos",
-                "690a88f16e4eb6dfe7296686"
+                "{{todoId}}"
               ]
             }
           },
@@ -194,14 +193,14 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{localhost}}/api/todos/68d1e7f577ec3fe8073cef03",
+              "raw": "{{localhost}}/api/todos/{{todoId}}",
               "host": [
                 "{{localhost}}"
               ],
               "path": [
                 "api",
                 "todos",
-                "68d1e7f577ec3fe8073cef03"
+                "{{todoId}}"
               ]
             }
           },
@@ -374,51 +373,6 @@
             }
           },
           "response": []
-        },
-        {
-          "name": "add comment to todo",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token_auth}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "POST",
-            "header": [],
-            "body": {
-              "mode": "raw",
-              "raw": "{\r\n    \"text\": \"¡Excelente progreso!\",\r\n    \"author\": \"Leonardo\"\r\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{localhost}}/api/todos/:id/comments",
-              "host": [
-                "{{localhost}}"
-              ],
-              "path": [
-                "api",
-                "todos",
-                ":id",
-                "comments"
-              ],
-              "variable": [
-                {
-                  "key": "id",
-                  "value": "690a88f16e4eb6dfe7296686"
-                }
-              ]
-            }
-          },
-          "response": []
         }
       ]
     },
@@ -442,7 +396,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"title\": \"Aprender Node.js\",\r\n    \"description\": \"Dominar Node.js y Express para desarrollo backend\",\r\n    \"reason\": \"Para mejorar mi carrera profesional\",\r\n    \"priority\": \"high\",\r\n    \"dueDate\": \"2024-12-31T23:59:59.000Z\",\r\n    \"parentGoalId\":\"68d1e7f577ec3fe8073cef24\"\r\n}",
+              "raw": "{\r\n    \"title\": \"Aprender Node.js\",\r\n    \"description\": \"Dominar Node.js y Express para desarrollo backend\",\r\n    \"reason\": \"Para mejorar mi carrera profesional\",\r\n    \"priority\": \"high\",\r\n    \"dueDate\": \"2030-12-31\",\r\n    \"parentGoalId\":\"{{parentGoalId}}\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -490,7 +444,7 @@
               "variable": [
                 {
                   "key": "id",
-                  "value": "691b8c44067152a2d4c82031"
+                  "value": "{{goalId}}"
                 }
               ]
             }
@@ -543,7 +497,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"title\": \"Aprender Node.js - Actualizado\",\r\n    \"description\": \"Dominar Node.js y Express\",\r\n    \"reason\": \"Para mejorar mi carrera profesional\",\r\n    \"status\": \"completed\",\r\n    \"priority\": \"medium\",\r\n    \"parentGoalId\":\"68d1e7f577ec3fe8073cef24\"\r\n}",
+              "raw": "{\n    \"title\": \"Aprender Node.js - Actualizado\",\n    \"description\": \"Dominar Node.js y Express\",\n    \"reason\": \"Para mejorar mi carrera profesional\",\n    \"status\": \"active\",\n    \"priority\": \"medium\",\n    \"parentGoalId\": \"{{parentGoalId}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -563,7 +517,7 @@
               "variable": [
                 {
                   "key": "id",
-                  "value": ""
+                  "value": "{{goalId}}"
                 }
               ]
             }
@@ -586,14 +540,14 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{localhost}}/api/goals/68d1e7f577ec3fe8073cef25",
+              "raw": "{{localhost}}/api/goals/{{goalId}}",
               "host": [
                 "{{localhost}}"
               ],
               "path": [
                 "api",
                 "goals",
-                "68d1e7f577ec3fe8073cef25"
+                "{{goalId}}"
               ]
             }
           },
@@ -860,7 +814,7 @@
                 "header": [],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\r\n    \"imageUrl\": \"https://i.pinimg.com/736x/06/a9/00/06a90094eb64a685c1bedd4b8f047e91.jpg\",\r\n    \"imageAlt\": \"moodboard image\",\r\n    \"imagePositionNumber\": 1\r\n}",
+                  "raw": "{\r\n    \"imageUrl\": \"https://res.cloudinary.com/{{cloudName}}/image/upload/v1/nuri/moodboard-1.jpg\",\r\n    \"imageAlt\": \"moodboard image\",\r\n    \"imagePositionNumber\": 1\r\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -898,7 +852,7 @@
                 "header": [],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\r\n    \"imageUrl\": \"https://i.pinimg.com/736x/06/a9/00/06a90094eb64a685c1bedd4b8f047e91.jpg\",\r\n    \"imageAlt\": \"updated moodboard image\",\r\n    \"imagePositionNumber\": 2\r\n}",
+                  "raw": "{\r\n    \"imageUrl\": \"https://res.cloudinary.com/{{cloudName}}/image/upload/v1/nuri/moodboard-1.jpg\",\r\n    \"imageAlt\": \"updated moodboard image\",\r\n    \"imagePositionNumber\": 2\r\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -919,7 +873,7 @@
                   "variable": [
                     {
                       "key": "imageId",
-                      "value": ""
+                      "value": "{{imageId}}"
                     }
                   ]
                 }
@@ -955,7 +909,7 @@
                   "variable": [
                     {
                       "key": "imageId",
-                      "value": ""
+                      "value": "{{imageId}}"
                     }
                   ]
                 }
@@ -1009,7 +963,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"images\": [\r\n        {\r\n            \"imageUrl\": \"https://i.pinimg.com/736x/06/a9/00/06a90094eb64a685c1bedd4b8f047e91.jpg\",\r\n            \"imageAlt\": \"moodboard image 1\",\r\n            \"imagePositionNumber\": 1\r\n        },\r\n        {\r\n            \"imageUrl\": \"https://i.pinimg.com/736x/example2.jpg\",\r\n            \"imageAlt\": \"moodboard image 2\",\r\n            \"imagePositionNumber\": 2\r\n        }\r\n    ]\r\n}",
+              "raw": "{\r\n    \"images\": [\r\n        {\r\n            \"imageUrl\": \"https://res.cloudinary.com/{{cloudName}}/image/upload/v1/nuri/moodboard-1.jpg\",\r\n            \"imageAlt\": \"moodboard image 1\",\r\n            \"imagePositionNumber\": 1\r\n        },\r\n        {\r\n            \"imageUrl\": \"https://res.cloudinary.com/{{cloudName}}/image/upload/v1/nuri/moodboard-2.jpg\",\r\n            \"imageAlt\": \"moodboard image 2\",\r\n            \"imagePositionNumber\": 2\r\n        }\r\n    ]\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1045,8 +999,12 @@
                   "    pm.expect(pm.response.code).to.equal(200);\r",
                   "});\r",
                   "\r",
+                  "// La API autentica con la cookie HttpOnly nuri_auth (Postman la guarda en su cookie jar).\r",
+                  "// token_auth solo se completa si la respuesta trae un token en el body.\r",
                   "const response = pm.response.json();\r",
-                  "pm.globals.set(\"token_auth\", response.data.token);\r",
+                  "if (response.data && response.data.token) {\r",
+                  "    pm.globals.set(\"token_auth\", response.data.token);\r",
+                  "}\r",
                   ""
                 ],
                 "type": "text/javascript",
@@ -1060,7 +1018,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"email\": \"david@gmail.com\",\n    \"password\": \"pruebadecontraseña\"\n}",
+              "raw": "{\n    \"email\": \"juan@example.com\",\n    \"password\": \"NuriSeed2026!\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1088,7 +1046,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"name\": \"Nuevo Usuario\",\n    \"email\": \"nuevo@example.com\",\n    \"password\": \"password123\"\n}",
+              "raw": "{\n    \"name\": \"Nuevo Usuario\",\n    \"email\": \"nuevo@example.com\",\n    \"password\": \"NuriSeed2026!\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1115,7 +1073,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"email\": \"leitoorellana58@gmail.com\"\n\n}",
+              "raw": "{\n    \"email\": \"juan@example.com\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1153,7 +1111,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"oldPassword\": \"newpassword456\",\n    \"newPassword\": \"newpassword452\"\n}",
+              "raw": "{\n    \"oldPassword\": \"NuriSeed2026!\",\n    \"newPassword\": \"NuevaClave2026!\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1218,14 +1176,14 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{localhost}}/api/users/68d1e7f577ec3fe8073cefec",
+              "raw": "{{localhost}}/api/users/{{userId}}",
               "host": [
                 "{{localhost}}"
               ],
               "path": [
                 "api",
                 "users",
-                "68d1e7f577ec3fe8073cefec"
+                "{{userId}}"
               ]
             }
           },
@@ -1256,14 +1214,14 @@
               }
             },
             "url": {
-              "raw": "{{localhost}}/api/users/68d2cf072897f6a7a500a4b5",
+              "raw": "{{localhost}}/api/users/{{userId}}",
               "host": [
                 "{{localhost}}"
               ],
               "path": [
                 "api",
                 "users",
-                "68d2cf072897f6a7a500a4b5"
+                "{{userId}}"
               ]
             }
           },
@@ -1285,14 +1243,14 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{localhost}}/api/users/68d2cf072897f6a7a500a4b5",
+              "raw": "{{localhost}}/api/users/{{userId}}",
               "host": [
                 "{{localhost}}"
               ],
               "path": [
                 "api",
                 "users",
-                "68d2cf072897f6a7a500a4b5"
+                "{{userId}}"
               ]
             }
           },
@@ -1337,7 +1295,7 @@
               "variable": [
                 {
                   "key": "id",
-                  "value": "68d1e7f577ec3fe8073cefec"
+                  "value": "{{userId}}"
                 }
               ]
             }
@@ -1382,36 +1340,6 @@
               "response": []
             },
             {
-              "name": "get user achievements by progress",
-              "request": {
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{token_auth}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "method": "GET",
-                "header": [],
-                "url": {
-                  "raw": "{{localhost}}/api/user/achievements/progress",
-                  "host": [
-                    "{{localhost}}"
-                  ],
-                  "path": [
-                    "api",
-                    "user",
-                    "achievements",
-                    "progress"
-                  ]
-                }
-              },
-              "response": []
-            },
-            {
               "name": "get user achievements by stats",
               "request": {
                 "auth": {
@@ -1436,52 +1364,6 @@
                     "user",
                     "achievements",
                     "stats"
-                  ]
-                }
-              },
-              "response": []
-            },
-            {
-              "name": "increment user achievements",
-              "request": {
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{token_auth}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "method": "POST",
-                "header": [],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\r\n  \"amount\": 49\r\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                },
-                "url": {
-                  "raw": "{{localhost}}/api/user/achievements/:id/progress",
-                  "host": [
-                    "{{localhost}}"
-                  ],
-                  "path": [
-                    "api",
-                    "user",
-                    "achievements",
-                    ":id",
-                    "progress"
-                  ],
-                  "variable": [
-                    {
-                      "key": "id",
-                      "value": "68fc2f0a668d25ff1c48d208"
-                    }
                   ]
                 }
               },
@@ -1529,7 +1411,7 @@
                   "variable": [
                     {
                       "key": "id",
-                      "value": "68fc2f0a668d25ff1c48d1ff"
+                      "value": "{{achievementId}}"
                     }
                   ]
                 }
@@ -1566,7 +1448,7 @@
               "variable": [
                 {
                   "key": "id",
-                  "value": ""
+                  "value": "{{achievementId}}"
                 }
               ]
             }
@@ -1683,7 +1565,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"title\": \"Maestro de Tareas\",\r\n  \"description\": \"Completa 10 tareas exitosamente\",\r\n  \"targetCount\": 10,\r\n  \"type\": \"task\",\r\n  \"reward\": \"Insignia de Plata\",\r\n  \"isActive\": true\r\n}",
+              "raw": "{\n    \"title\": \"Maestro de Tareas\",\n    \"description\": \"Completa 10 tareas exitosamente\",\n    \"targetCount\": 10,\n    \"type\": \"task\",\n    \"triggerEvent\": \"task:completed\",\n    \"tier\": \"basic\",\n    \"reward\": \"Insignia de Plata\",\n    \"imageUrl\": \"https://res.cloudinary.com/{{cloudName}}/image/upload/v1/nuri/achievement.png\",\n    \"isActive\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1720,7 +1602,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"title\": \"Maestro de Tareas\",\r\n  \"description\": \"Completa 20 tareas exitosamente\",\r\n  \"targetCount\": 10,\r\n  \"type\": \"task\",\r\n  \"reward\": \"Insignia de Plata\",\r\n  \"isActive\": true\r\n}",
+              "raw": "{\n    \"title\": \"Maestro de Tareas\",\n    \"description\": \"Completa 20 tareas exitosamente\",\n    \"targetCount\": 20,\n    \"type\": \"task\",\n    \"triggerEvent\": \"task:completed\",\n    \"reward\": \"Insignia de Plata\",\n    \"imageUrl\": \"https://res.cloudinary.com/{{cloudName}}/image/upload/v1/nuri/achievement.png\",\n    \"isActive\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1740,7 +1622,7 @@
               "variable": [
                 {
                   "key": "id",
-                  "value": "68fc0452c94c444fcbd2e218"
+                  "value": "{{achievementId}}"
                 }
               ]
             }
@@ -1775,7 +1657,7 @@
               "variable": [
                 {
                   "key": "id",
-                  "value": "68fc0452c94c444fcbd2e218"
+                  "value": "{{achievementId}}"
                 }
               ]
             }
@@ -1800,6 +1682,36 @@
         }
       },
       "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "cloudName",
+      "value": ""
+    },
+    {
+      "key": "todoId",
+      "value": ""
+    },
+    {
+      "key": "goalId",
+      "value": ""
+    },
+    {
+      "key": "parentGoalId",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "achievementId",
+      "value": ""
+    },
+    {
+      "key": "imageId",
+      "value": ""
     }
   ]
 }
