@@ -326,7 +326,7 @@ El controller hace `res.status(result.status).json(result)`. El front tipa esto 
 
 No se usa `skip/limit` (página 3 = escanear 2 páginas). Se usa el `_id` del último ítem visto:
 
-1. El cliente manda `cursor` (ObjectId) y `limit` (1–100, default 10).
+1. El cliente manda `cursor` (ObjectId) y `limit` (1–100, default 10; fuera de rango se acota y un valor inválido usa el default).
 2. El servidor pide `limit + 1` documentos.
 3. Si vino uno de más → `hasMore: true`, se recorta, `nextCursor` = `_id` del último visible.
 4. El siguiente request usa ese cursor: `_id < cursor` (desc) o `_id > cursor` (asc).
@@ -793,13 +793,12 @@ No hay `session()` de Mongo (transacciones multi-documento). Las compensaciones 
 Conviene poder explicarlas en la defensa, no esconderlas.
 
 1. **No hay tests automatizados.** `npm test` es un placeholder. La red de seguridad hoy es Sonar + prueba manual + el envelope consistente.
-2. **Login con credenciales inválidas usa `ErrorResponseModel` sin `status`.** El constructor default es **500**, no 401. El mensaje es el correcto (anti-enumeración); el código HTTP no es el idiomático.
-3. **`ValidationErrorResponseModel` existe y no se usa.** Las validaciones van a `BadRequestResponseModel` con errores concatenados.
-4. **Sin transacciones multi-documento.** Un crash entre “marcar todo” y “guardar meta” se mitiga con retry/compensación, no con snapshot isolation.
-5. **Borrar una plantilla de logro no borra `UserAchievement`.** Pueden quedar huérfanos.
-6. **Borrar una meta no reparenta submetas.** Las hijas quedan apuntando a un padre soft-deleted.
-7. **Swagger incompleto** para push, cron, notifications, subscription y webhooks.
-8. **`type: 'metric'` en logros** no tiene trigger en runtime.
+2. **`ValidationErrorResponseModel` existe y no se usa.** Las validaciones van a `BadRequestResponseModel` con errores concatenados.
+3. **Sin transacciones multi-documento.** Un crash entre “marcar todo” y “guardar meta” se mitiga con retry/compensación, no con snapshot isolation.
+4. **Borrar una plantilla de logro no borra `UserAchievement`.** Pueden quedar huérfanos.
+5. **Borrar una meta no reparenta submetas.** Las hijas quedan apuntando a un padre soft-deleted.
+6. **Swagger incompleto** para push, cron, notifications, subscription y webhooks.
+7. **`type: 'metric'` en logros** no tiene trigger en runtime.
 
 Ninguna de estas rompe el Quality Gate actual de Sonar. Son deuda de diseño, no de análisis estático.
 
