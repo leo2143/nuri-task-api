@@ -8,14 +8,11 @@ import { readAuthToken } from './authCookie.js';
 dotenv.config();
 
 /**
- * Middleware para validar tokens JWT en rutas protegidas
+ * Valida el JWT de la cookie o del header Authorization y carga el usuario en el request
  * @param {Object} req - Objeto request de Express
- * @param {Object} req.headers - Headers de la petición
- * @param {string} req.headers.authorization - Token JWT en formato "Bearer <token>"
  * @param {Object} res - Objeto response de Express
  * @param {Function} next - Función para continuar al siguiente middleware
  * @returns {void} No retorna valor, continúa o envía respuesta de error
- * Valida el token JWT del header Authorization y agrega la información del usuario al request
  */
 export const validateToken = (req, res, next) => {
   const token = readAuthToken(req);
@@ -33,14 +30,11 @@ export const validateToken = (req, res, next) => {
 };
 
 /**
- * Middleware para validar tokens JWT y permisos de administrador
+ * Valida el JWT de la cookie o del header Authorization y que el usuario sea administrador
  * @param {Object} req - Objeto request de Express
- * @param {Object} req.headers - Headers de la petición
- * @param {string} req.headers.authorization - Token JWT en formato "Bearer <token>"
  * @param {Object} res - Objeto response de Express
  * @param {Function} next - Función para continuar al siguiente middleware
  * @returns {void} No retorna valor, continúa o envía respuesta de error
- * Valida el token JWT y verifica que el usuario tenga permisos de administrador
  */
 export const validateAdminToken = async (req, res, next) => {
   const token = readAuthToken(req);

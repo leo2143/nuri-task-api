@@ -63,7 +63,7 @@ export const setupRoutes = app => {
     res.redirect('/swagger-ui/');
   });
 
-  // Middlewares globales (deben ir al final)
+  // Middlewares globales, al final de todas las rutas
   app.use(notFoundHandler);
   app.use(errorHandler);
 };

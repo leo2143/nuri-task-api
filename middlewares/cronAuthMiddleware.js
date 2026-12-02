@@ -18,7 +18,6 @@ const isValidBearer = authHeader => {
 
 /**
  * Middleware que valida el header Authorization enviado por Vercel Cron Jobs.
- * Vercel envia: Authorization: Bearer <CRON_SECRET>
  */
 export const validateCronSecret = (req, res, next) => {
   const authHeader = req.headers.authorization;

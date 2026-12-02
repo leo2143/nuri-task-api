@@ -9,7 +9,7 @@ function isCrossSiteCookie() {
 }
 
 /**
- * Opciones compartidas para set y clear (mismo path/sameSite/secure).
+ * Opciones compartidas para set y clear.
  */
 export function getAuthCookieOptions() {
   const crossSite = isCrossSiteCookie();

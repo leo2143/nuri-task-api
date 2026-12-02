@@ -2,9 +2,7 @@ import { ForbiddenResponseModel } from '../models/responseModel.js';
 import { getRequestUser } from './requestUser.js';
 
 /**
- * Middleware que verifica suscripcion activa consultando la DB.
- * Permite acceso si el usuario es admin o tiene suscripcion vigente.
- * Con MercadoPago, isActive se actualiza via webhook, no por endDate.
+ * Permite el acceso a admins y a usuarios con suscripción activa.
  */
 export const validateSubscription = async (req, res, next) => {
   try {
