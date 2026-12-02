@@ -12,13 +12,7 @@ export class AchievementController {
    * @returns {Promise<void>} No retorna valor, envía respuesta HTTP
    */
   static async getAllAchievements(req, res) {
-    const filters = { ...req.query };
-
-    if (filters.isActive !== undefined) {
-      filters.isActive = filters.isActive === 'true';
-    }
-
-    const result = await AchievementService.getAllAchievements(filters);
+    const result = await AchievementService.getAllAchievements({ ...req.query });
     res.status(result.status).json(result);
   }
 
