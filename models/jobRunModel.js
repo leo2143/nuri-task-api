@@ -10,17 +10,12 @@ export const JOB_RUN_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 export const MAX_UNIT_ATTEMPTS = 3;
 
 /**
- * Registro de corridas del dispatcher: una unidad de trabajo = (job, zona, día local).
+ * Registro de corridas del dispatcher: una unidad de trabajo = (job, día ART).
  * El índice único es lo que impide que dos invocaciones procesen la misma unidad a la vez.
- * `timezone` guarda la clave canónica de la zona, o `'global'` para los jobs que no dependen de una zona.
  */
 const jobRunSchema = new mongoose.Schema(
   {
     job: {
-      type: String,
-      required: true,
-    },
-    timezone: {
       type: String,
       required: true,
     },
@@ -65,9 +60,10 @@ const jobRunSchema = new mongoose.Schema(
   }
 );
 
-jobRunSchema.index({ job: 1, timezone: 1, localDate: 1 }, { unique: true });
+jobRunSchema.index({ job: 1, localDate: 1 }, { unique: true });
 jobRunSchema.index({ localDate: 1, status: 1 });
 jobRunSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
-const JobRun = mongoose.model('JobRun', jobRunSchema);
+// Colección nueva para no chocar con el índice único anterior
+const JobRun = mongoose.model('JobRun', jobRunSchema, 'job_runs');
 export default JobRun;

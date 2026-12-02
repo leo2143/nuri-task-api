@@ -1,9 +1,8 @@
 import chalk from 'chalk';
 import { JOB_REGISTRY } from './jobRegistry.js';
 import JobRun, { MAX_UNIT_ATTEMPTS } from '../../models/jobRunModel.js';
-import { GLOBAL_TIMEZONE_KEY, LEASE_MS, runWorkUnit } from '../../services/cron/workUnitRunner.js';
-import { fetchTimezoneGroups } from '../../services/cron/timezoneGroups.js';
-import { getZonedParts, toLocalYmd } from '../../services/helpers/dateTime.js';
+import { LEASE_MS, runWorkUnit } from '../../services/cron/workUnitRunner.js';
+import { DEFAULT_TIMEZONE, getZonedParts, toLocalYmd } from '../../services/helpers/dateTime.js';
 import { BadRequestResponseModel, ErrorResponseModel, SuccessResponseModel } from '../../models/responseModel.js';
 
 /** Margen bajo los 60 s de `maxDuration` para empezar unidades nuevas. */
@@ -12,8 +11,7 @@ const MAX_DISPATCH_MS = 50 * 1000;
 const MIN_UNIT_BUDGET_MS = 10 * 1000;
 /** Un tick más viejo que esto se saltea en vez de enviar a destiempo. */
 const STALE_TICK_MS = 90 * 60 * 1000;
-const MS_PER_HOUR = 60 * 60 * 1000;
-const MS_PER_DAY = 24 * MS_PER_HOUR;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const HOUR_PARAM_PATTERN = /^\d{1,2}$/;
 // Header de Vercel con el schedule del cron ("0 14 * * *")
 const SCHEDULE_HEADER_PATTERN = /^\s*\d{1,2}\s+(\d{1,2})\s+\*\s+\*\s+\*\s*$/;
@@ -56,118 +54,50 @@ export function getDispatchInstant(hour, now) {
 }
 
 /**
- * Indica si la hora local `localHour` no existe ese día (salto de horario de verano) y `dispatchInstant` es la primera
- * hora local posterior al hueco.
- * @param {string} timeZone
- * @param {number} localHour
- * @param {Date} dispatchInstant
- * @returns {boolean}
- */
-function isFirstHourAfterSkippedHour(timeZone, localHour, dispatchInstant) {
-  const current = getZonedParts(dispatchInstant, timeZone);
-  if (current.hour <= localHour) return false;
-
-  const previous = getZonedParts(new Date(dispatchInstant.getTime() - MS_PER_HOUR), timeZone);
-  const isSameLocalDate =
-    previous.year === current.year && previous.month === current.month && previous.day === current.day;
-  return !isSameLocalDate || previous.hour < localHour;
-}
-
-/**
- * Unidades de trabajo que corresponden al instante del tick: un job de zona corre para un grupo si su hora local en
- * `dispatchInstant` es la del job o, si el horario de verano salta esa hora, la primera hora local posterior al hueco.
- * Los jobs globales corren si la hora UTC coincide. La clave única del ledger evita duplicados.
- * @param {Map<string, import('../../services/cron/timezoneGroups.js').TimezoneGroup>} groups
+ * Unidades de trabajo que corresponden al instante del tick: los jobs cuya hora ART es la de `dispatchInstant`.
+ * La clave única del ledger evita duplicados.
  * @param {Date} dispatchInstant
  * @param {Date} now
  * @returns {import('../../services/cron/workUnitRunner.js').WorkUnit[]}
  */
-export function planWorkUnits(groups, dispatchInstant, now) {
-  const units = [];
+export function planWorkUnits(dispatchInstant, now) {
+  const hour = getZonedParts(dispatchInstant, DEFAULT_TIMEZONE).hour;
+  const localDate = toLocalYmd(dispatchInstant, DEFAULT_TIMEZONE);
 
-  for (const [jobName, job] of Object.entries(JOB_REGISTRY)) {
-    if (job.scope === 'global') {
-      if (dispatchInstant.getUTCHours() === job.utcHour) {
-        units.push({ jobName, job, timezone: GLOBAL_TIMEZONE_KEY, localDate: toLocalYmd(dispatchInstant, 'UTC'), now });
-      }
-      continue;
-    }
-
-    for (const group of groups.values()) {
-      const isJobHour =
-        getZonedParts(dispatchInstant, group.key).hour === job.localHour ||
-        isFirstHourAfterSkippedHour(group.key, job.localHour, dispatchInstant);
-      if (isJobHour) {
-        units.push({
-          jobName,
-          job,
-          timezone: group.key,
-          localDate: toLocalYmd(dispatchInstant, group.key),
-          now,
-          group,
-        });
-      }
-    }
-  }
-
-  return units;
+  return Object.entries(JOB_REGISTRY)
+    .filter(([, job]) => job.hour === hour)
+    .map(([jobName, job]) => ({ jobName, job, localDate, now }));
 }
 
 /**
- * Unidades de reintento: las del ledger `failed` o `claimed` con el lease vencido, en el día local vigente de su zona.
+ * Unidades de reintento: las del ledger `failed` o `claimed` con el lease vencido en el día ART vigente.
  * Reclamarlas es atómico y retoman desde el cursor; una unidad que agotó MAX_UNIT_ATTEMPTS no se vuelve a planear.
- * @param {Map<string, import('../../services/cron/timezoneGroups.js').TimezoneGroup>} groups
  * @param {Date} dispatchInstant
  * @param {Date} now
  * @param {import('../../services/cron/workUnitRunner.js').WorkUnit[]} plannedUnits - Unidades nuevas de este tick (no
  * se repiten)
  * @returns {Promise<import('../../services/cron/workUnitRunner.js').WorkUnit[]>}
  */
-export async function planRetryUnits(groups, dispatchInstant, now, plannedUnits) {
-  const currentDateByZone = new Map([[GLOBAL_TIMEZONE_KEY, toLocalYmd(dispatchInstant, 'UTC')]]);
-  for (const group of groups.values()) {
-    currentDateByZone.set(group.key, toLocalYmd(dispatchInstant, group.key));
-  }
-
+export async function planRetryUnits(dispatchInstant, now, plannedUnits) {
+  const localDate = toLocalYmd(dispatchInstant, DEFAULT_TIMEZONE);
   const leaseExpiredBefore = new Date(now.getTime() - LEASE_MS);
-  const currentDates = [...new Set(currentDateByZone.values())];
   const incompleteStatus = {
     $or: [{ status: 'failed' }, { status: 'claimed', claimedAt: { $lt: leaseExpiredBefore } }],
   };
 
-  await markExhaustedRuns({
-    localDate: { $in: currentDates },
-    attempts: { $gte: MAX_UNIT_ATTEMPTS },
-    ...incompleteStatus,
-  });
+  await markExhaustedRuns({ localDate, attempts: { $gte: MAX_UNIT_ATTEMPTS }, ...incompleteStatus });
 
-  const incompleteRuns = await JobRun.find({
-    localDate: { $in: currentDates },
-    attempts: { $lt: MAX_UNIT_ATTEMPTS },
-    ...incompleteStatus,
-  })
-    .select('job timezone localDate')
+  const incompleteRuns = await JobRun.find({ localDate, attempts: { $lt: MAX_UNIT_ATTEMPTS }, ...incompleteStatus })
+    .select('job')
     .lean();
 
-  const plannedKeys = new Set(plannedUnits.map(unit => `${unit.jobName}|${unit.timezone}|${unit.localDate}`));
+  const plannedJobs = new Set(plannedUnits.map(unit => unit.jobName));
   const units = [];
 
   for (const run of incompleteRuns) {
     const job = JOB_REGISTRY[run.job];
-    const isCurrentDay = currentDateByZone.get(run.timezone) === run.localDate;
-    if (!job || !isCurrentDay || plannedKeys.has(`${run.job}|${run.timezone}|${run.localDate}`)) continue;
-
-    const isGlobalRun = run.timezone === GLOBAL_TIMEZONE_KEY;
-    if (isGlobalRun !== (job.scope === 'global')) continue;
-
-    units.push({
-      jobName: run.job,
-      job,
-      timezone: run.timezone,
-      localDate: run.localDate,
-      now,
-      ...(isGlobalRun ? {} : { group: groups.get(run.timezone) }),
-    });
+    if (!job || plannedJobs.has(run.job)) continue;
+    units.push({ jobName: run.job, job, localDate, now });
   }
 
   return units;
@@ -179,7 +109,7 @@ export async function planRetryUnits(groups, dispatchInstant, now, plannedUnits)
  * @param {Object} filter - Filtro del ledger con las unidades agotadas e incompletas
  */
 async function markExhaustedRuns(filter) {
-  const exhaustedRuns = await JobRun.find(filter).select('job timezone localDate attempts').lean();
+  const exhaustedRuns = await JobRun.find(filter).select('job attempts').lean();
   if (exhaustedRuns.length === 0) return;
 
   await JobRun.updateMany(
@@ -189,7 +119,7 @@ async function markExhaustedRuns(filter) {
   for (const run of exhaustedRuns) {
     console.error(
       chalk.red(
-        `[Cron] Unidad agotada tras ${run.attempts} intentos, no se vuelve a planear: ${run.job} (${run.timezone} ${run.localDate})`
+        `[Cron] Unidad agotada tras ${run.attempts} intentos, no se vuelve a planear: ${run.job} (${run.localDate})`
       )
     );
   }
@@ -199,7 +129,7 @@ async function markExhaustedRuns(filter) {
  * Dispatcher horario. Vercel Hobby solo admite crons diarios: vercel.json declara 24 entradas (`0 H * * *` ->
  * `/api/cron/dispatch?h=H`), una por hora UTC.
  * Una unidad que falla o se corta por el deadline queda `failed` con su cursor y los ticks siguientes del mismo día
- * local la retoman; pasado el día local se pierde.
+ * ART la retoman; pasado el día se pierde.
  * Responde 500 si algo falló o quedó sin correr.
  */
 export class CronDispatcher {
@@ -234,12 +164,11 @@ export class CronDispatcher {
     }
 
     try {
-      const groups = await fetchTimezoneGroups();
-      const units = planWorkUnits(groups, dispatchInstant, now);
+      const units = planWorkUnits(dispatchInstant, now);
       const summary = { hour: resolvedHour.hour, source: resolvedHour.source, dispatchInstant, units: units.length };
 
       if (isDryRun) {
-        const planned = units.map(({ jobName, timezone, localDate }) => ({ jobName, timezone, localDate }));
+        const planned = units.map(({ jobName, localDate }) => ({ jobName, localDate }));
         console.log(chalk.cyan(`[Cron] dryRun h=${resolvedHour.hour}: correrían ${units.length} unidades`), planned);
         return CronDispatcher.#send(
           res,
@@ -249,7 +178,7 @@ export class CronDispatcher {
 
       let retryUnits = [];
       try {
-        retryUnits = await planRetryUnits(groups, dispatchInstant, now, units);
+        retryUnits = await planRetryUnits(dispatchInstant, now, units);
       } catch (error) {
         console.error(chalk.red('[Cron] No se pudieron planear los reintentos:'), error);
       }

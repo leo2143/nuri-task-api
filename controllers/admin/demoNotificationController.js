@@ -9,17 +9,17 @@ import {
 } from '../../models/responseModel.js';
 import chalk from 'chalk';
 
-/** Jobs de notificación por zona, en el orden horario del día (el de producción). */
+/** Jobs de notificación, en el orden horario del día (el de producción). */
 const DEMO_NOTIFY_JOBS = Object.entries(JOB_REGISTRY)
-  .filter(([, job]) => job.scope === 'timezone')
-  .sort(([, left], [, right]) => left.localHour - right.localHour)
+  .filter(([, job]) => !job.global)
+  .sort(([, left], [, right]) => left.hour - right.hour)
   .map(([jobName]) => jobName);
 
 /** Tipos que bloquean dedup, cooldown o skips cruzados de esos jobs. */
 const DEMO_CRON_TYPES = [...new Set(DEMO_NOTIFY_JOBS.map(jobName => JOB_REGISTRY[jobName].notificationType))];
 
 /**
- * Corre un job para todos los usuarios en la zona de producto, sin ledger ni hora local.
+ * Corre un job para todos los usuarios, sin ledger ni hora programada.
  * @param {string} jobName
  * @returns {Promise<Object>}
  */
