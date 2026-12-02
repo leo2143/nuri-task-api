@@ -6,7 +6,7 @@
 /** Zona del producto: Argentina (ART, UTC-3 sin horario de verano). */
 export const DEFAULT_TIMEZONE = 'America/Argentina/Buenos_Aires';
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
+export const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 const YMD_PATTERN = /^(\d{4})-(\d{2})-(\d{2})/;
 const HOUR_MINUTE_PATTERN = /^(\d{2}):(\d{2})$/;

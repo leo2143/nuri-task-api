@@ -1,6 +1,5 @@
 import mongoose from 'mongoose';
-
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
+import { MS_PER_DAY } from './dateTime.js';
 
 /**
  * Pipeline que registra una actividad (tarea o meta) en las métricas en UNA sola escritura atómica

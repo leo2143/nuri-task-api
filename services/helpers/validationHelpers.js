@@ -57,9 +57,6 @@ export class ValidationHelpers {
     if (baseError) {
       return baseError;
     }
-    if (imageUrl === undefined || imageUrl === null) {
-      return null;
-    }
 
     if (!CloudinaryHelper.isCloudinaryDeliveryUrl(imageUrl)) {
       return `${fieldName} debe ser una URL de Cloudinary de este proyecto`;
