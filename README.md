@@ -56,7 +56,6 @@ Celebramos tus progresos y te acompañamos en el camino, con mensajes cálidos y
 - [🌐 Despliegue](#-despliegue)
 - [📧 Sistema de Correos](#-sistema-de-correos)
 - [📊 Datos de Prueba](#-datos-de-prueba)
-- [🔮 Mejoras Futuras](#-mejoras-futuras)
 - [📄 Licencia](#-licencia)
 - [🌐 Enlaces del Proyecto](#-enlaces-del-proyecto)
 
@@ -409,15 +408,6 @@ mongoimport --db nuri-task-db --collection metrics   --file resources/moongo-scr
 
 mongoimport --db nuri-task-db --collection achievements   --file resources/moongo-scripts/achievements-data.json --jsonArray
 ```
-
----
-
-## 🔮 Mejoras Futuras
-
-### Funcionalidades Implementadas
-
-- ~~**Paginado**: Implementación de paginado para las búsquedas en general (todos, goals, achievements, etc.)~~ - Implementado con paginación cursor-based
-- ~~**Filtros avanzados**: Filtros por query params en endpoints de listado~~ - Implementado con DTOs de filtrado para todos, goals, achievements y users
 
 ---
 
