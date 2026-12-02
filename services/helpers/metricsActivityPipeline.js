@@ -6,12 +6,8 @@ import { MS_PER_DAY } from './dateTime.js';
  * (sin load-modify-save: dos completados concurrentes perderían incrementos).
  * Se usa con `findOneAndUpdate(..., { new: false })` para recibir el documento previo.
  *
- * Reglas (día activo = día local con una tarea o una meta completada):
- * - sin actividad previa: racha 1
- * - diff <= 0 respecto de `lastActivityDay`: mismo día, la racha no cambia y `lastActivityDay` nunca retrocede
- * - diff 1: racha + 1; diff > 1: racha 1
- * - `bestStreak` = máximo(actual, nueva)
- * - la fila de historial del día la crea la primera actividad de cualquier tipo; cada tipo suma su propio contador
+ * La racha sigue las mismas reglas que `describeStreakTransition` (streakDays.js); cambiar una exige cambiar la otra.
+ * La fila de historial del día la crea la primera actividad de cualquier tipo; cada tipo suma su propio contador.
  * `dayStart` se guarda como `history[].date` y `occurredAt` como `lastActivityDate`.
  */
 export function buildActivityDayPipeline({ kind, day, dayStart, occurredAt }) {
