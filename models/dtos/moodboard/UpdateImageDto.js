@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { imageUrlField, queryNumberField, validateZod } from '../zodHelpers.js';
+import { cloudinaryImageUrlField, queryNumberField, validateZod } from '../zodHelpers.js';
 
 /**
  * DTO para actualizar una imagen de un moodboard
@@ -7,7 +7,7 @@ import { imageUrlField, queryNumberField, validateZod } from '../zodHelpers.js';
 export class UpdateImageDto {
   static schema = z
     .object({
-      imageUrl: imageUrlField(false, 'La URL').optional(),
+      imageUrl: cloudinaryImageUrlField('La URL').optional(),
       imageAlt: z.string().trim().min(1, 'El texto alternativo debe ser un string válido').optional(),
       imagePositionNumber: queryNumberField.refine(value => value >= 0, 'La posición debe ser mayor o igual a 0').optional(),
     })

@@ -1,0 +1,242 @@
+import chalk from 'chalk';
+import JobRun, { JOB_RUN_RETENTION_MS, MAX_UNIT_ATTEMPTS } from '../../models/jobRunModel.js';
+import User from '../../models/userModel.js';
+import { ScheduledNotificationService } from '../scheduledNotificationService.js';
+
+/** Una corrida `claimed` más vieja que esto se considera abandonada y otra invocación la retoma. */
+export const LEASE_MS = 90 * 1000;
+/** Usuarios por lote de cada consulta y corrida del job. */
+const USER_BATCH_SIZE = 500;
+const DUPLICATE_KEY_ERROR_CODE = 11000;
+
+/**
+ * @typedef {Object} WorkUnit
+ * @property {string} jobName - Nombre en JOB_REGISTRY
+ * @property {Object} job - Entrada del registro
+ * @property {string} localDate - Día ART `YYYY-MM-DD` del disparo
+ * @property {Date} now - Instante del disparo
+ */
+
+/**
+ * Ejecuta una unidad de trabajo (job + día ART).
+ * Con ledger (`useLedger`) la unidad se reclama antes de procesarla; sin ledger (corridas manuales) no se reclama ni
+ * se escribe nada.
+ * Si falla o se corta por el `deadline` queda `failed` y se retoma desde el cursor guardado al terminar cada lote.
+ * @param {WorkUnit} unit
+ * @param {Object} [options]
+ * @param {boolean} [options.useLedger=true]
+ * @param {number} [options.deadline=Infinity] - Timestamp (ms) pasado el cual la unidad no empieza lotes nuevos
+ * @returns {Promise<{jobName: string, localDate: string, status: 'done'|'failed'|'skipped',
+ * durationMs?: number, result?: Object, error?: string}>}
+ */
+export async function runWorkUnit(unit, { useLedger = true, deadline = Infinity } = {}) {
+  const { jobName, localDate } = unit;
+  const identity = { jobName, localDate };
+
+  let claimedAt = null;
+  let resumeAfter = null;
+  let attempts = 1;
+  if (useLedger) {
+    try {
+      const claim = await claimUnit(unit);
+      if (!claim) return { ...identity, status: 'skipped' };
+      ({ claimedAt, cursor: resumeAfter, attempts } = claim);
+    } catch (error) {
+      console.error(chalk.red(`[Cron] No se pudo reclamar ${jobName} (${localDate}):`), error);
+      return { ...identity, status: 'failed', error: error.message };
+    }
+  }
+
+  const startedAt = Date.now();
+  let result;
+  try {
+    result = await executeUnit(unit, deadline, {
+      resumeAfter,
+      saveCursor: useLedger
+        ? async lastUserId => {
+            await saveCursor(unit, claimedAt, lastUserId);
+            attempts = 1;
+          }
+        : null,
+    });
+  } catch (error) {
+    const durationMs = Date.now() - startedAt;
+    console.error(chalk.red(`[Cron] Falló ${jobName} (${localDate}):`), error);
+    const isExhausted = useLedger && attempts >= MAX_UNIT_ATTEMPTS;
+    if (isExhausted) {
+      console.error(
+        chalk.red(`[Cron] Unidad agotada tras ${attempts} intentos, no se vuelve a planear: ${jobName} (${localDate})`)
+      );
+    }
+    if (useLedger) await finishUnit(unit, claimedAt, isExhausted ? 'exhausted' : 'failed', durationMs);
+    return { ...identity, status: 'failed', durationMs, error: error.message };
+  }
+
+  // Un error del ledger al marcar `done` no convierte un job exitoso en fallido
+  const durationMs = Date.now() - startedAt;
+  if (useLedger) await finishUnit(unit, claimedAt, 'done', durationMs);
+  return { ...identity, status: 'done', durationMs, result };
+}
+
+/**
+ * Reclama la unidad: intenta insertarla y, si ya existe (clave única), la retoma solo si quedó
+ * `failed` o su lease venció y no agotó MAX_UNIT_ATTEMPTS.
+ * `done` o un reclamo reciente de otra invocación significan que hay que saltearla.
+ * @param {WorkUnit} unit
+ * @returns {Promise<{claimedAt: Date, cursor: import('mongoose').Types.ObjectId|null, attempts: number}|null>} Datos
+ * del reclamo si es dueña de la unidad; null si hay que saltearla
+ */
+async function claimUnit({ jobName, localDate, now }) {
+  const key = { job: jobName, localDate };
+  const claimedAt = new Date();
+
+  try {
+    await JobRun.create({
+      ...key,
+      status: 'claimed',
+      claimedAt,
+      expiresAt: new Date(now.getTime() + JOB_RUN_RETENTION_MS),
+    });
+    return { claimedAt, cursor: null, attempts: 1 };
+  } catch (error) {
+    if (error?.code !== DUPLICATE_KEY_ERROR_CODE) throw error;
+  }
+
+  const reclaimed = await JobRun.findOneAndUpdate(
+    {
+      ...key,
+      attempts: { $lt: MAX_UNIT_ATTEMPTS },
+      $or: [{ status: 'failed' }, { status: 'claimed', claimedAt: { $lt: new Date(claimedAt.getTime() - LEASE_MS) } }],
+    },
+    { $set: { status: 'claimed', claimedAt, finishedAt: null, durationMs: null }, $inc: { attempts: 1 } },
+    { new: true }
+  );
+  return reclaimed ? { claimedAt, cursor: reclaimed.cursor ?? null, attempts: reclaimed.attempts } : null;
+}
+
+/**
+ * Guarda el último usuario procesado de la unidad, con la misma guarda de dueño que `finishUnit`; `attempts` vuelve a 1
+ * porque avanzar el cursor es progreso.
+ * Un fallo del ledger se registra y no se propaga.
+ */
+async function saveCursor({ jobName, localDate }, claimedAt, lastUserId) {
+  try {
+    await JobRun.updateOne(
+      { job: jobName, localDate, status: 'claimed', claimedAt },
+      { $set: { cursor: lastUserId, attempts: 1 } }
+    );
+  } catch (error) {
+    console.error(chalk.red(`[Cron] No se pudo guardar el cursor de ${jobName} (${localDate}):`), error);
+  }
+}
+
+/**
+ * Cierra la unidad en el ledger solo si esta invocación sigue siendo la dueña.
+ * Un fallo del ledger se registra y no se propaga.
+ */
+async function finishUnit({ jobName, localDate }, claimedAt, status, durationMs) {
+  try {
+    await JobRun.updateOne(
+      { job: jobName, localDate, status: 'claimed', claimedAt },
+      { $set: { status, finishedAt: new Date(), durationMs } }
+    );
+  } catch (error) {
+    console.error(chalk.red(`[Cron] No se pudo marcar ${status} ${jobName} (${localDate}):`), error);
+  }
+}
+
+/**
+ * Corre el job de la unidad. Los jobs globales corren una vez; el resto, en lotes de usuarios.
+ * Si se agota el `deadline` corta con un error y la unidad queda `failed`; un lote cuyo envío quedó cortado no avanza
+ * el cursor.
+ * @param {WorkUnit} unit
+ * @param {number} deadline - Timestamp (ms) límite para empezar un lote nuevo
+ * @param {Object} progress
+ * @param {import('mongoose').Types.ObjectId|null} progress.resumeAfter - Último usuario ya procesado (null = desde el
+ * inicio)
+ * @param {((lastUserId: import('mongoose').Types.ObjectId) => Promise<void>)|null} progress.saveCursor - Persiste el
+ *   cursor tras cada lote completo (null = corrida sin ledger)
+ * @returns {Promise<Object>} Resultado agregado de la unidad
+ */
+async function executeUnit({ job, localDate, now }, deadline, { resumeAfter, saveCursor }) {
+  if (job.global) {
+    return job.run();
+  }
+
+  const totals = { users: 0, notified: 0, persisted: 0 };
+  for await (const userIds of iterateUserBatches(resumeAfter)) {
+    if (Date.now() > deadline) {
+      throw new Error(`Se agotó el tiempo del dispatch con la unidad incompleta (${totals.users} usuarios procesados)`);
+    }
+    totals.users += userIds.length;
+
+    const result = await runBatch(job, { userIds, localDate, now }, deadline);
+    totals.notified += result?.notified ?? 0;
+    totals.persisted += result?.persisted ?? 0;
+    if (saveCursor) await saveCursor(userIds[userIds.length - 1]);
+  }
+  return totals;
+}
+
+/**
+ * Corre el job sobre un lote y empuja los push pendientes del tipo, haya o no creado algo.
+ * Si el job falla igual se empuja lo pendiente y después se propaga el error; si el deadline cortó el envío falla con
+ * el error del deadline (el lote no se da por terminado).
+ * @param {Object} job
+ * @param {{userIds: Array, localDate: string, now: Date}} context
+ * @param {number} deadline - Timestamp (ms) límite: se pasa al job y al envío de push pendientes
+ * @returns {Promise<Object>}
+ */
+async function runBatch(job, context, deadline) {
+  let result;
+  let failure = null;
+
+  try {
+    result = await job.run({ ...context, deadline });
+  } catch (error) {
+    failure = error;
+  }
+
+  let wasPushTruncated = result?.truncated === true;
+  try {
+    const pushOutcome = await ScheduledNotificationService.pushPendingNotifications({
+      type: job.notificationType,
+      userIds: context.userIds,
+      now: context.now,
+      deadline,
+    });
+    wasPushTruncated ||= pushOutcome.truncated;
+  } catch (error) {
+    if (failure) {
+      console.error(chalk.red('[Cron] Falló también el envío de push pendientes:'), error);
+    } else {
+      failure = error;
+    }
+  }
+
+  if (failure) throw failure;
+  if (wasPushTruncated) {
+    throw new Error('Se agotó el tiempo del dispatch con push pendientes en el lote');
+  }
+  return result;
+}
+
+/**
+ * Recorre todos los usuarios por páginas de `_id`, de a USER_BATCH_SIZE.
+ * @param {import('mongoose').Types.ObjectId|null} startAfter - Se empieza después de este `_id` (null = desde el
+ * inicio)
+ * @returns {AsyncGenerator<Array>} Lotes de ids de usuario
+ */
+async function* iterateUserBatches(startAfter) {
+  let lastId = startAfter;
+
+  while (true) {
+    const filter = lastId ? { _id: { $gt: lastId } } : {};
+    const page = await User.find(filter).sort({ _id: 1 }).limit(USER_BATCH_SIZE).select('_id').lean();
+    if (page.length === 0) return;
+
+    yield page.map(user => user._id);
+    if (page.length < USER_BATCH_SIZE) return;
+    lastId = page[page.length - 1]._id;
+  }
+}

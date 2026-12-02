@@ -7,17 +7,11 @@ import User from '../models/userModel.js';
 import Moodboard from '../models/moodboardModel.js';
 import { PushNotificationService } from './pushNotificationService.js';
 import { NotificationService } from './notificationService.js';
-import {
-  DEFAULT_TIMEZONE,
-  addDaysToYmd,
-  getFloatingDayRange,
-  getLocalDayRange,
-  resolveTimeZone,
-  toLocalYmd,
-} from './helpers/dateTime.js';
+import { FREE_GOALS_LIMIT } from './helpers/goalQuota.js';
+import { addDaysToYmd, getFloatingDayRange, getLocalDayRange, toLocalYmd } from './helpers/dateTime.js';
 import chalk from 'chalk';
 
-/** Íconos PWA alineados a Figma (archivos en nuri-task-app/public/notifications). */
+/** Íconos de las notificaciones push. */
 const PUSH_ICONS = {
   due_task: '/notifications/due-task.svg',
   streak_risk: '/notifications/nuri-fire.svg',
@@ -51,36 +45,33 @@ const MOODBOARD_STALE_DAYS = 21;
 const PREMIUM_NAG_COOLDOWN_DAYS = 14;
 const OVERDUE_BACKLOG_DAYS = 7;
 const OVERDUE_BACKLOG_COOLDOWN_DAYS = 7;
-const FREE_GOALS_LIMIT = 2;
-// Usuarios por consulta de suscripciones push: acota cada `$in` dentro de los 60 s de la función
+// Usuarios por consulta de suscripciones push
 const PUSH_SUBSCRIPTION_BATCH_SIZE = 500;
-// Push enviados en paralelo: acota el tiempo de un lote sin abrir cientos de conexiones a la vez
+// Push enviados en paralelo
 const PUSH_SEND_CONCURRENCY = 20;
-// Ventana de recuperación de push pendientes: pasada esta edad el contenido ("vence hoy") ya quedó viejo y no se empuja
+// Ventana de recuperación de push pendientes
 const PENDING_PUSH_RECOVERY_HOURS = 48;
 
 /**
  * Servicio de notificaciones programadas. Cada método es un job diario propio.
  *
- * Los jobs por zona horaria reciben un contexto `{ userIds, timezone, localDate, now }`:
+ * Los jobs reciben un contexto `{ userIds, localDate, now, deadline }`:
  * - `userIds`: lote de usuarios a evaluar (null = todos);
- * - `timezone`: zona IANA del grupo; todo "día" se evalúa en esa zona;
- * - `localDate`: `YYYY-MM-DD` local del momento del disparo;
- * - `now`: instante del disparo.
- * Sin contexto, un job corre para todos los usuarios en la zona de producto (ART).
+ * - `localDate`: `YYYY-MM-DD` ART del momento del disparo; todo "día" se evalúa en ART;
+ * - `now`: instante del disparo;
+ * - `deadline`: límite de tiempo (ms) del dispatch.
+ * Sin contexto, un job corre para todos los usuarios.
  */
 export class ScheduledNotificationService {
   /**
    * Persiste las notificaciones in-app (con el push marcado como pendiente) y empuja las pendientes
-   * de esos usuarios. Si la función muere a mitad del envío, lo que quedó pendiente se empuja en la
-   * próxima corrida del mismo tipo (`pushPendingNotifications`), mientras la notificación siga vigente.
    * @param {Array<{userId: string, payload: Object}>} entries
    * @param {string} label - Etiqueta para el log
    * @param {string} type - Tipo de notificación
    * @param {number} [cooldownDays] - Días de calendario sin repetir el tipo
-   * @param {Object} [context] - Contexto del job (ver la doc de la clase)
+   * @param {Object} [context] - Contexto del job
    * @returns {Promise<{notified: number, persisted: number, truncated: boolean}>} `truncated`: el deadline cortó el
-   *   envío y quedaron push pendientes (el runner no debe dar el lote por terminado)
+   * envío y quedaron push pendientes
    */
   static async _sendToSubscribedUsers(entries, label, type, cooldownDays = 0, context) {
     const pendingEntries = await this._excludeNotifiedSince(entries, type, cooldownDays, context);
@@ -96,7 +87,7 @@ export class ScheduledNotificationService {
         body: payload.body,
         url: payload.url,
         type,
-        // null explícito = push pendiente (ver pushPendingNotifications)
+        // null explícito = push pendiente
         pushSentAt: null,
       }))
     );
@@ -114,24 +105,14 @@ export class ScheduledNotificationService {
   }
 
   /**
-   * Empuja las notificaciones de un tipo cuyo push quedó pendiente (`pushSentAt: null`), siguen sin leer y fueron
-   * creadas en las últimas PENDING_PUSH_RECOVERY_HOURS horas; las más nuevas van primero. Como los jobs corren una
-   * vez por día local, un push que falló o quedó sin enviar se recupera en el siguiente disparo del mismo tipo
-   * para ese usuario, pero no días después: el contenido ya estaría vencido.
-   * Se rearma el payload desde el documento guardado (el ícono sale de PUSH_ICONS, el modelo no lo guarda).
-   *
-   * Un documento se marca como enviado (`pushSentAt` = ahora) si se entregó a alguna suscripción, si el usuario
-   * no tiene suscripciones o si todos los fallos fueron permanentes. Si hubo fallos transitorios (o VAPID sin
-   * configurar) queda pendiente para la próxima corrida. Es at-least-once: si la función muere entre el envío y
-   * la marca, el próximo intento puede duplicar ese push.
+   * Empuja las notificaciones de un tipo cuyo push quedó pendiente (`pushSentAt: null`), sin leer y creadas en las
+   * últimas PENDING_PUSH_RECOVERY_HOURS horas.
    * @param {Object} params
    * @param {string} params.type - Tipo de notificación
    * @param {Array|null} [params.userIds] - Lote de usuarios (null = todos)
    * @param {Date} [params.now] - Instante de referencia de la ventana de recuperación
-   * @param {number} [params.deadline] - Timestamp (ms) límite: no se empieza un grupo de envíos nuevo pasado ese
-   *   instante y lo que falta queda pendiente para el próximo disparo
-   * @returns {Promise<{pending: number, sent: number, truncated: boolean}>} `truncated`: el deadline cortó el envío con
-   *   notificaciones todavía sin procesar
+   * @param {number} [params.deadline] - Timestamp (ms) límite; lo que falta queda pendiente
+   * @returns {Promise<{pending: number, sent: number, truncated: boolean}>} `truncated`: el deadline cortó el envío
    */
   static async pushPendingNotifications({ type, userIds = null, now = new Date(), deadline = Infinity }) {
     const recoverySince = new Date(now.getTime() - PENDING_PUSH_RECOVERY_HOURS * 60 * 60 * 1000);
@@ -140,7 +121,7 @@ export class ScheduledNotificationService {
       ...(userIds ? { userId: { $in: userIds } } : {}),
       createdAt: { $gte: recoverySince },
       read: false,
-      // $type 'null' (no `pushSentAt: null`, que también matchea documentos sin el campo) y pega en el índice parcial
+      // $type 'null': `pushSentAt: null` también matchea documentos sin el campo
       pushSentAt: { $type: 'null' },
     })
       .sort({ createdAt: -1 })
@@ -177,7 +158,7 @@ export class ScheduledNotificationService {
         })
       );
 
-      // Un envío que rechaza queda pendiente; no pierde las marcas de los que sí se resolvieron
+      // Un envío que rechaza queda pendiente
       settled.forEach((entry, position) => {
         if (entry.status === 'rejected') {
           console.error(chalk.red(`[Cron] Falló el envío push de ${chunk[position]._id} (${type}):`), entry.reason);
@@ -200,7 +181,7 @@ export class ScheduledNotificationService {
             { ordered: false }
           );
         } catch (error) {
-          // Las filas sin marcar se re-empujan en la próxima corrida (at-least-once); el lote sigue
+          // Las filas sin marcar se re-empujan en la próxima corrida
           console.error(chalk.red(`[Cron] No se pudo marcar push enviado (${type}):`), error);
         }
       }
@@ -210,7 +191,7 @@ export class ScheduledNotificationService {
   }
 
   /**
-   * Suscripciones push de un conjunto de usuarios, leídas en lotes (una consulta por lote).
+   * Suscripciones push de un conjunto de usuarios, leídas en lotes.
    * @private
    * @param {Array} userIds
    * @returns {Promise<Map<string, Array>>} userId (string) -> suscripciones
@@ -233,21 +214,13 @@ export class ScheduledNotificationService {
   }
 
   /**
-   * Completa el contexto de un job con sus valores por defecto: todos los usuarios, zona de producto,
-   * "hoy" calculado a partir de `now`. Una zona inválida cae a la de producto.
-   * `deadline` (ms) es el límite de tiempo del dispatch para los envíos push; sin él (corridas manuales) no hay límite.
-   * @param {{userIds?: Array|null, timezone?: string, localDate?: string, now?: Date, deadline?: number}} [context]
-   * @returns {{userIds: Array|null, timezone: string, localDate: string, now: Date, deadline: number}}
+   * Completa el contexto de un job con sus valores por defecto.
+   * `deadline` (ms): límite de tiempo del dispatch para los envíos push; sin él no hay límite.
+   * @param {{userIds?: Array|null, localDate?: string, now?: Date, deadline?: number}} [context]
+   * @returns {{userIds: Array|null, localDate: string, now: Date, deadline: number}}
    */
-  static resolveContext({
-    userIds = null,
-    timezone = DEFAULT_TIMEZONE,
-    localDate,
-    now = new Date(),
-    deadline = Infinity,
-  } = {}) {
-    const zone = resolveTimeZone(timezone);
-    return { userIds, timezone: zone, localDate: localDate ?? toLocalYmd(now, zone), now, deadline };
+  static resolveContext({ userIds = null, localDate, now = new Date(), deadline = Infinity } = {}) {
+    return { userIds, localDate: localDate ?? toLocalYmd(now), now, deadline };
   }
 
   /**
@@ -262,8 +235,7 @@ export class ScheduledNotificationService {
   }
 
   /**
-   * Omite usuarios notificados del mismo tipo desde el inicio de hace `days` días de calendario locales.
-   * days = 0 equivale a “ya notificado hoy”.
+   * Omite usuarios notificados del mismo tipo desde hace `days` días de calendario locales (0 = hoy).
    */
   static async _excludeNotifiedSince(entries, type, days = 0, context) {
     const { start } = this._getDayRange(-days, this.resolveContext(context));
@@ -283,20 +255,20 @@ export class ScheduledNotificationService {
 
   /**
    * Ventana [start, end) del día de calendario local `daysFromToday` días después de `ctx.localDate` (0 = hoy).
-   * Se cuentan días de calendario, no múltiplos de 24 h: un día local dura 23 o 25 h en los cambios de horario.
+   * Se cuentan días de calendario, no múltiplos de 24 h.
    * @private
    * @param {number} daysFromToday
-   * @param {{localDate: string, timezone: string}} ctx
+   * @param {{localDate: string}} ctx
    * @returns {{start: Date, end: Date}}
    */
   static _getDayRange(daysFromToday, ctx) {
-    return getLocalDayRange(addDaysToYmd(ctx.localDate, daysFromToday), ctx.timezone);
+    return getLocalDayRange(addDaysToYmd(ctx.localDate, daysFromToday));
   }
 
   /**
-   * Ventana UTC [start, end) de una fecha límite (flotante, guardada a las 12:00Z) que cae `daysFromToday` días
-   * después de `ctx.localDate`. La fecha límite es un día de calendario sin zona: se compara contra el "hoy"
-   * del usuario como Y-M-D, nunca como instante.
+   * Ventana UTC [start, end) de una fecha límite (guardada a las 12:00Z) que cae `daysFromToday` días después de
+   * `ctx.localDate`.
+   * Se compara como Y-M-D, nunca como instante.
    * @private
    * @param {number} daysFromToday
    * @param {{localDate: string}} ctx
@@ -718,13 +690,13 @@ export class ScheduledNotificationService {
 
   /**
    * Notifica a usuarios con racha activa cuya última actividad fue ayer
-   * (aún no completaron tarea hoy). Se ejecuta por la noche.
+   * (aún no completaron tarea hoy).
    */
   static async checkStreaksAtRisk(context) {
     const ctx = this.resolveContext(context);
     const yesterday = this._getYmd(-1, ctx);
 
-    // Última actividad ayer: la racha guardada sigue vigente (es la efectiva) y hoy todavía no hubo actividad
+    // Última actividad ayer y sin actividad hoy
     const metricsAtRisk = await Metrics.find({
       ...this._userScope(ctx),
       currentStreak: { $gt: 0 },
@@ -757,7 +729,6 @@ export class ScheduledNotificationService {
     const ctx = this.resolveContext(context);
     const twoDaysAgo = this._getYmd(-2, ctx);
 
-    // Las claves YYYY-MM-DD ordenan igual que las fechas, así que $lte compara bien
     const inactiveMetrics = await Metrics.find({
       ...this._userScope(ctx),
       lastActivityDay: { $ne: null, $lte: twoDaysAgo },

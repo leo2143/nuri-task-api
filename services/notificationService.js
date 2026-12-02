@@ -93,24 +93,6 @@ export class NotificationService {
   }
 
   /**
-   * Borra tipos cron del inbox de un usuario para poder re-disparar el job.
-   */
-  static async deleteCronTypesForUser(userId, types) {
-    try {
-      const result = await Notification.deleteMany({
-        userId,
-        type: { $in: types },
-      });
-      return new SuccessResponseModel(
-        { deletedCount: result.deletedCount },
-        'Notificaciones cron limpiadas'
-      );
-    } catch (error) {
-      return ErrorHandler.handleDatabaseError(error, 'limpiar notificaciones cron');
-    }
-  }
-
-  /**
    * Borra notificaciones anteriores al plazo de retención.
    */
   static async deleteExpired() {
@@ -123,5 +105,5 @@ export class NotificationService {
   }
 }
 
-/** Días que vive una notificación antes de que `expire-notifications` la borre. */
+/** Días de retención de una notificación. */
 const RETENTION_DAYS = 30;

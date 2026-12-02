@@ -142,9 +142,8 @@ export class GoalService {
   }
 
   /**
-   * Reabre una sola meta completed con una actualización condicional (el perdedor de una carrera recibe null).
-   * Sella firstCompletedAt si faltaba (metas cerradas antes de que existiera el campo) y refresca
-   * los contadores de submetas del padre.
+   * Reabre una sola meta completed con una actualización condicional; null si ya no estaba completed.
+   * Sella firstCompletedAt si faltaba y refresca los contadores del padre.
    * @private
    * @param {{_id: *, firstCompletedAt?: Date|null}} goal - Meta leída previamente
    * @param {string} userId
@@ -166,13 +165,14 @@ export class GoalService {
 
   /**
    * Reabre una meta completed junto con su cadena contigua de ancestros completed.
-   * Los ancestros se reabren de afuera hacia adentro y la meta objetivo al final, así una falla a mitad de camino
-   * nunca deja una meta completed con un hijo activo que antes no tenía.
+   * Los ancestros se reabren de afuera hacia adentro y la meta objetivo al final, para no dejar una meta completed con
+   * un hijo activo ante una falla.
    * No toca métricas, racha ni logros.
    * @private
    * @param {string} goalId
    * @param {string} userId
-   * @returns {Promise<{error: Object|null, goal?: Object, cascaded?: string[]}>} error: ResponseModel (404/409) si no se puede reabrir
+   * @returns {Promise<{error: Object|null, goal?: Object, cascaded?: string[]}>} error: ResponseModel (404/409) si no
+   * se puede reabrir
    */
   static async _reopenWithAncestors(goalId, userId) {
     const target = await Goal.findOne({ _id: goalId, userId });
@@ -227,12 +227,12 @@ export class GoalService {
   /**
    * Registra métricas y dispara el logro al completar una meta.
    * Idempotente por goalId: un segundo cierre no infla métricas ni logros.
-   * Si el click desbloqueó un logro, no apila toast de meta completada.
+   * Si el cierre desbloqueó un logro notificado, no envía la notificación de meta completada.
    * @private
    * @param {string} userId
    * @param {string} goalId
-   * @returns {Promise<{error: Object|null, events: Object}>} error: ResponseModel si fallan las métricas (null si ok);
-   *   events: eventos de completado (goalCompleted solo si esta llamada reclamó el cierre)
+   * @returns {Promise<{error: Object|null, events: Object}>} error: ResponseModel si fallan las métricas; events:
+   * eventos de completado
    */
   static async _handleGoalCompleted(userId, goalId) {
     const claimed = await Goal.findOneAndUpdate(
@@ -244,14 +244,12 @@ export class GoalService {
       return { error: null, events: emptyCompletionEvents() };
     }
 
-    // Una meta completada es un día activo igual que una tarea: comparte escritura atómica, racha y evento
     const metricsResult = await MetricsService.writeGoalMetrics(userId, { occurredAt: claimed.firstCompletedAt });
     if (!metricsResult.success) {
       return { error: metricsResult, events: emptyCompletionEvents() };
     }
     const streakResult = await MetricsService.afterActivityMetrics(userId, metricsResult.data);
 
-    // occurredAt y startedAt son del servidor: Meta Flash mide el primer cierre contra la creación de la meta
     const achievementResult = await UserAchievementService.processEvent('goal:completed', userId, null, {
       occurredAt: claimed.firstCompletedAt,
       startedAt: claimed.createdAt,
@@ -285,10 +283,11 @@ export class GoalService {
   /**
    * Obtiene todas las metas del usuario  con filtros opcionales
    * @param {string} userId - ID del usuario
-   * @param {Object} [filters={}] - Filtros de búsqueda (status, priority, search, dueDateFrom, dueDateTo, sortBy, sortOrder)
-   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con la lista resumida de metas o error
+   * @param {Object} [filters={}] - Filtros de búsqueda (status, priority, search, dueDateFrom, dueDateTo, sortBy,
+   * sortOrder)
+   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con la lista resumida
+   * de metas o error
    * Devuelve solo información mínima (id, title, status, priority, dueDate, parentGoalId, dates)
-   * Para información completa, usar getGoalById
    */
   static async getAllGoals(userId, filters = {}) {
     try {
@@ -340,7 +339,7 @@ export class GoalService {
       if (!goal) {
         return new NotFoundResponseModel('Meta no encontrada');
       }
-      goal.progress = goal.calculatedProgress;
+      goal.progress = calculateGoalProgress(goal);
       return new SuccessResponseModel(goal, 'Meta obtenida correctamente');
     } catch (error) {
       return ErrorHandler.handleDatabaseError(error, 'obtener meta');
@@ -356,13 +355,11 @@ export class GoalService {
    * @param {Date} goalData.dueDate - Fecha límite
    * @param {string} goalData.reason - Razón de importancia de la meta
    * @param {string} userId - ID del usuario
-   * @param {Object} [options]
-   * @param {string} [options.todayYmd] - Hoy (YYYY-MM-DD) del usuario, para validar la fecha límite
    * @returns {Promise<CreatedResponseModel|ErrorResponseModel>} Respuesta con la meta creada o error
    */
-  static async createGoal(goalData, userId, { todayYmd } = {}) {
+  static async createGoal(goalData, userId) {
     try {
-      const createDto = new CreateGoalDto(goalData, { todayYmd });
+      const createDto = new CreateGoalDto(goalData);
       const validation = createDto.validate();
 
       if (!validation.isValid) {
@@ -412,10 +409,11 @@ export class GoalService {
    * @param {string} goalId - ID de la meta
    * @param {Object} updateData - Datos completos de la meta (actualización completa)
    * @param {string} userId - ID del usuario
-   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con la meta actualizada o error
-   * Actualización completa - requiere title. Detecta cambios en status y parentGoalId para actualizar contadores automáticamente
+   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con la meta actualizada
+   * o error
+   * Actualización completa; requiere title. Actualiza los contadores al cambiar status o parentGoalId
    */
-  static async updateGoal(goalId, updateData, userId, { todayYmd } = {}) {
+  static async updateGoal(goalId, updateData, userId) {
     try {
       const updateDto = new UpdateGoalDto(updateData);
       const validation = updateDto.validate();
@@ -424,7 +422,6 @@ export class GoalService {
         return new BadRequestResponseModel(validation.errors.join(', '));
       }
 
-      // Early return: Verificar que la meta existe
       const currentGoal = await Goal.findOne({ _id: goalId, userId });
       if (!currentGoal) {
         return new NotFoundResponseModel('Meta no encontrada');
@@ -432,8 +429,8 @@ export class GoalService {
 
       const cleanData = updateDto.toPlainObject();
 
-      // La fecha límite solo se valida si cambia: editar otros campos de una meta vencida debe funcionar
-      const dueDateError = getDueDateChangeError(cleanData.dueDate, currentGoal.dueDate, todayYmd);
+      // La fecha límite solo se valida si cambia
+      const dueDateError = getDueDateChangeError(cleanData.dueDate, currentGoal.dueDate);
       if (dueDateError) {
         return new BadRequestResponseModel(dueDateError);
       }
@@ -458,7 +455,6 @@ export class GoalService {
         }
       }
 
-      // completed -> active solo ocurre a través del servicio de reapertura (misma cascada y mismo sellado)
       if (isReopenTransition(currentGoal.status, cleanData.status)) {
         const { error: reopenError } = await this._reopenWithAncestors(goalId, userId);
         if (reopenError) {
@@ -557,7 +553,8 @@ export class GoalService {
    * @param {string} status - Estado de las metas (active/paused/completed)
    * @param {string} userId - ID del usuario
    * @param {Object} pagination - Opciones de paginación
-   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con las metas filtradas o error
+   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con las metas filtradas
+   * o error
    */
   static async getGoalsByStatus(status, userId, pagination = {}) {
     try {
@@ -586,7 +583,8 @@ export class GoalService {
    * @param {string} parentGoalId - ID de la meta padre
    * @param {string} userId - ID del usuario
    * @param {Object} pagination - Opciones de paginación
-   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con las metas filtradas o error
+   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con las metas filtradas
+   * o error
    */
   static async getGoalsByParentGoalId(parentGoalId, userId, pagination = {}) {
     try {
@@ -632,13 +630,11 @@ export class GoalService {
 
       const { subgoalId } = addDto.toPlainObject();
 
-      // Early return: Verificar que la meta padre existe
       const { goal: parentGoal, error: parentError } = await this._findGoalByIdAndUser(parentGoalId, userId);
       if (parentError) {
         return new NotFoundResponseModel('Meta padre no encontrada');
       }
 
-      // Early return: Verificar que la submeta existe
       const { goal: subgoal, error: subgoalError } = await this._findGoalByIdAndUser(subgoalId, userId);
       if (subgoalError) {
         return new NotFoundResponseModel('Meta no encontrada');
@@ -648,7 +644,7 @@ export class GoalService {
         return new ConflictResponseModel(GOAL_CYCLE_MESSAGE);
       }
 
-      // Una meta completada puede colgarse de un padre activo (el padre no se autocompleta); no al revés
+      // Una meta completada puede colgarse de un padre activo, no al revés
       const completedParentConflict = await assertGoalOpen(parentGoalId, userId);
       if (completedParentConflict) {
         return completedParentConflict;
@@ -678,8 +674,9 @@ export class GoalService {
    * @param {Object} [query={}] - Query params
    * @param {string} [query.excludeCompleted] - 'true' para omitir las metas completadas
    * @param {string} [query.excludeRelatedTo] - ID de una meta; se omiten ella, sus ancestros y sus descendientes
-   * @returns {Promise<SuccessResponseModel|BadRequestResponseModel|ErrorResponseModel>} Respuesta con lista catalog de metas
-   * (lista vacía = 200 con [], nunca 404). Utilizado para selects
+   * @returns {Promise<SuccessResponseModel|BadRequestResponseModel|ErrorResponseModel>} Respuesta con lista catalog de
+   * metas
+   * (lista vacía = 200 con [], nunca 404)
    */
   static async getCatalogGoals(userId, query = {}) {
     try {
@@ -737,7 +734,8 @@ export class GoalService {
    * @param {string} goalId - ID de la meta
    * @param {Object} body - Body con status
    * @param {string} userId - ID del usuario
-   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con la meta actualizada o error
+   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con la meta actualizada
+   * o error
    */
   static async updateGoalStatus(goalId, body, userId) {
     try {
@@ -759,7 +757,6 @@ export class GoalService {
         return new SuccessResponseModel(goal, 'Estado de la meta actualizado correctamente');
       }
 
-      // completed -> active solo ocurre a través del servicio de reapertura (misma cascada y mismo sellado)
       if (isReopenTransition(oldStatus, status)) {
         const { error: reopenError, goal: reopenedGoal } = await this._reopenWithAncestors(goalId, userId);
         if (reopenError) {

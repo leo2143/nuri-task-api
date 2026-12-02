@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { buildDisallowedConditionsMessage, getDisallowedConditionKeys } from '../../achievementCatalog.js';
 
-// Un año: más allá deja de ser un límite útil y un valor enorme llegaría al evaluador como Infinity
+// Tope de un año
 const MAX_DURATION_HOURS_CAP = 8760;
 
 const hourMinuteField = z

@@ -3,14 +3,14 @@ import { UserAchievementController } from './userAchievementController.js';
 import { validateToken, validateAdminToken } from '../../middlewares/authMiddleware.js';
 
 /**
- * Function to configure achievement routes
- * @param {Object} app - Express instance
- * @returns {void} No return value, configures achievement routes in the app
- * Configures all routes related to achievements
+ * Función para configurar las rutas de logros (achievements)
+ * @param {Object} app - Instancia de Express
+ * @returns {void} No retorna valor, configura las rutas de logros en la app
+ * Configura todas las rutas relacionadas con logros
  */
 export const setupAchievementRoutes = app => {
   // ============================================================
-  // ADMIN ROUTES - Achievement Templates Management
+  // RUTAS DE ADMIN - Gestión de plantillas de logros
   // ============================================================
 
   app.get('/api/achievements', validateAdminToken, (req, res) => {
@@ -161,7 +161,7 @@ export const setupAchievementRoutes = app => {
   });
 
   // ============================================================
-  // USER ROUTES - Personal Progress Management
+  // RUTAS DE USUARIO - Progreso personal
   // ============================================================
 
   app.get('/api/user/achievements', validateToken, (req, res) => {

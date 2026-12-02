@@ -4,16 +4,15 @@ import { ErrorResponseModel } from '../models/responseModel.js';
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS = 10;
 
-/**
- * Store in-memory: en Vercel el conteo es por instancia, no global.
- * Sigue siendo mejor que nada; un store externo (Redis) unificaría el techo.
- */
 function sendTooManyRequests(_req, res) {
   res
     .status(429)
     .json(new ErrorResponseModel('Demasiados intentos. Probá de nuevo en unos minutos', 429));
 }
 
+/**
+ * Store in-memory: en Vercel el conteo es por instancia, no global.
+ */
 const sharedLimiterOptions = {
   windowMs: WINDOW_MS,
   limit: MAX_ATTEMPTS,
@@ -23,7 +22,7 @@ const sharedLimiterOptions = {
 };
 
 /**
- * Techo por IP para login, registro, forgot, reset, resend y Google.
+ * Techo de intentos por IP.
  */
 export const authRateLimiter = rateLimit({
   ...sharedLimiterOptions,
@@ -31,7 +30,7 @@ export const authRateLimiter = rateLimit({
 });
 
 /**
- * Techo extra por email cuando el body lo traequ
+ * Techo de intentos por email, cuando el body lo trae.
  */
 export const authEmailRateLimiter = rateLimit({
   ...sharedLimiterOptions,
@@ -44,6 +43,6 @@ export const authEmailRateLimiter = rateLimit({
 });
 
 /**
- * IP + email. Reset/Google no mandan email: usar solo `authRateLimiter`.
+ * Limitadores por IP y por email.
  */
 export const publicAuthRateLimiters = [authRateLimiter, authEmailRateLimiter];

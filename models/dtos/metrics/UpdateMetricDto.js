@@ -9,7 +9,7 @@ const optionalNonNegative = fieldName =>
     .optional();
 
 /**
- * DTO para actualizar métricas (no exportado; create interno usa CreateMetricDto)
+ * DTO para actualizar métricas
  */
 export class UpdateMetricDto extends CreateMetricDto {
   static schema = z.object({

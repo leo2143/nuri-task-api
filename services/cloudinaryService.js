@@ -39,24 +39,64 @@ export class CloudinaryService {
   }
 
   /**
-   * La URL ya está referenciada por otro usuario, un moodboard ajeno o un logro.
+   * Coincide con cualquier URL (versión o formato) del mismo public_id.
    */
-  static async _isReferencedByOthers(imageUrl, userId) {
-    const [otherUser, otherMoodboard, achievement] = await Promise.all([
-      User.exists({ profileImageUrl: imageUrl, _id: { $ne: userId } }),
-      Moodboard.exists({ 'images.imageUrl': imageUrl, userId: { $ne: userId } }),
-      Achievement.exists({ imageUrl }),
-    ]);
-
-    return Boolean(otherUser || otherMoodboard || achievement);
+  static _publicIdUrlPattern(publicId) {
+    const escaped = publicId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`/upload/(?:v\\d+/)?${escaped}\\.\\w+$`);
   }
 
   /**
-   * El usuario puede borrar si es su pending, su foto de perfil o una imagen de su moodboard.
+   * El public_id está referenciado por algún perfil, moodboard o logro.
+   * Con excludeUserId se ignoran el perfil y el moodboard de ese usuario.
    */
-  static async _canDeleteImage(imageUrl, publicId, userId) {
-    const pending = await PendingCloudinaryImage.exists({ userId, publicId });
-    if (pending) {
+  static async _isReferenced(publicId, excludeUserId = null) {
+    const urlPattern = this._publicIdUrlPattern(publicId);
+    const userFilter = excludeUserId ? { _id: { $ne: excludeUserId } } : {};
+    const moodboardFilter = excludeUserId ? { userId: { $ne: excludeUserId } } : {};
+    const [user, moodboard, achievement] = await Promise.all([
+      User.exists({ profileImageUrl: urlPattern, ...userFilter }),
+      Moodboard.exists({ 'images.imageUrl': urlPattern, ...moodboardFilter }),
+      Achievement.exists({ imageUrl: urlPattern }),
+    ]);
+
+    return Boolean(user || moodboard || achievement);
+  }
+
+  /**
+   * Destruye la imagen en Cloudinary salvo que el public_id siga referenciado.
+   * Debe llamarse con Mongo ya actualizado.
+   * @returns {Promise<{ success: boolean, skipped?: boolean, result?: Object, error?: string }>}
+   */
+  static async deleteUnusedImage(imageUrl) {
+    const publicId = CloudinaryHelper.isCloudinaryDeliveryUrl(imageUrl)
+      ? CloudinaryHelper.extractPublicId(imageUrl)
+      : null;
+
+    if (publicId && (await this._isReferenced(publicId))) {
+      console.warn('Cloudinary: destroy omitido, la imagen sigue en uso:', publicId);
+      return { success: true, skipped: true };
+    }
+
+    return CloudinaryHelper.deleteImage(imageUrl);
+  }
+
+  /** Guarda en Mongo primero y borra la imagen anterior de Cloudinary después. */
+  static async updateImageWithCleanup(oldImageUrl, newImageUrl, updateAndSaveFn) {
+    const updatedDocument = await updateAndSaveFn();
+
+    if (oldImageUrl && oldImageUrl !== newImageUrl) {
+      await this.deleteUnusedImage(oldImageUrl);
+    }
+
+    return updatedDocument;
+  }
+
+  /**
+   * La imagen es del usuario si es su pending, su foto de perfil o una imagen de su moodboard.
+   */
+  static async _isOwnedByUser(imageUrl, publicId, userId) {
+    if (publicId && (await PendingCloudinaryImage.exists({ userId, publicId }))) {
       return true;
     }
 
@@ -66,6 +106,23 @@ export class CloudinaryService {
     ]);
 
     return Boolean(ownProfile || ownMoodboard);
+  }
+
+  /**
+   * Verifica que todas las URLs pertenezcan al usuario antes de guardarlas.
+   * @param {string[]} imageUrls
+   * @param {string} userId
+   * @returns {Promise<ForbiddenResponseModel|null>} Error 403 o null si todas son del usuario
+   */
+  static async ensureOwnedImages(imageUrls, userId) {
+    for (const imageUrl of new Set(imageUrls)) {
+      const publicId = CloudinaryHelper.extractPublicId(imageUrl);
+      if (!(await this._isOwnedByUser(imageUrl, publicId, userId))) {
+        return new ForbiddenResponseModel('No se puede usar una imagen que no pertenece al usuario');
+      }
+    }
+
+    return null;
   }
 
   /**
@@ -83,7 +140,7 @@ export class CloudinaryService {
 
       const { cleanData, publicId } = parsed;
 
-      if (await this._isReferencedByOthers(cleanData.imageUrl, userId)) {
+      if (await this._isReferenced(publicId, userId)) {
         return new ForbiddenResponseModel('No se puede registrar una imagen que no pertenece al usuario');
       }
 
@@ -117,12 +174,12 @@ export class CloudinaryService {
 
       const { cleanData, publicId } = parsed;
 
-      const allowed = await this._canDeleteImage(cleanData.imageUrl, publicId, userId);
+      const allowed = await this._isOwnedByUser(cleanData.imageUrl, publicId, userId);
       if (!allowed) {
         return new ForbiddenResponseModel('No se puede eliminar una imagen que no pertenece al usuario');
       }
 
-      const deleteResult = await CloudinaryHelper.deleteImage(cleanData.imageUrl);
+      const deleteResult = await this.deleteUnusedImage(cleanData.imageUrl);
 
       if (!deleteResult.success) {
         return new BadRequestResponseModel(
@@ -131,6 +188,17 @@ export class CloudinaryService {
       }
 
       await PendingCloudinaryImage.deleteOne({ userId, publicId });
+
+      if (deleteResult.skipped) {
+        return new SuccessResponseModel(
+          {
+            imageUrl: cleanData.imageUrl,
+            deleted: false,
+            message: 'La imagen sigue en uso y no se eliminó de Cloudinary',
+          },
+          'Operación completada'
+        );
+      }
 
       return new SuccessResponseModel(
         {

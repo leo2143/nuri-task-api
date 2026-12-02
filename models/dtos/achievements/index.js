@@ -1,5 +1,5 @@
 /**
- * Barrel export for Achievement DTOs
+ * Punto de exportación de los DTOs de logros
  * @module achievements/dtos
  */
 

@@ -8,8 +8,7 @@ import {
 import { UserServiceHelpers } from './helpers/userServiceHelpers.js';
 import { ErrorHandler } from './helpers/errorHandler.js';
 import { MoodboardService } from './moodboardService.js';
-import { GoogleLoginDto } from '../models/dtos/auth/index.js';
-import { syncUserTimezoneBestEffort } from './helpers/userTimezoneSync.js';
+import { GoogleLoginDto } from '../models/dtos/googleAuth/index.js';
 import dotenv from 'dotenv';
 
 dotenv.config();
@@ -26,7 +25,7 @@ const oAuth2Client = new OAuth2Client(
 export class GoogleAuthService {
   /**
    * Intercambia el authorization code de Google por información del usuario
-   * @param {string} code - Authorization code del frontend
+   * @param {string} code - Authorization code de Google
    * @returns {Promise<{googleId: string, email: string, name: string, picture: string, emailVerified: boolean}>}
    */
   static async exchangeCodeForUserInfo(code) {
@@ -60,7 +59,7 @@ export class GoogleAuthService {
         return new BadRequestResponseModel(validation.errors.join(', '));
       }
 
-      const { code, timezone } = loginDto.toPlainObject();
+      const { code } = loginDto.toPlainObject();
       const googleUser = await this.exchangeCodeForUserInfo(code);
 
       if (!googleUser.emailVerified) {
@@ -82,7 +81,6 @@ export class GoogleAuthService {
           googleId: googleUser.googleId,
           profileImageUrl: googleUser.picture,
           emailVerified: true,
-          timezone,
         });
         await user.save();
         const moodboardResult = await MoodboardService.createMoodboardForUser(user._id);
@@ -108,22 +106,10 @@ export class GoogleAuthService {
         await user.save();
       }
 
-      await syncUserTimezoneBestEffort(user, timezone);
-
       const payload = UserServiceHelpers.createJWTPayload(user);
       const token = UserServiceHelpers.generateJWT(payload);
 
-      const userResponse = user.toObject();
-      userResponse.hasPassword = !!userResponse.password;
-      delete userResponse.password;
-      delete userResponse.resetPasswordToken;
-      delete userResponse.resetPasswordExpires;
-      delete userResponse.emailVerificationToken;
-      delete userResponse.emailVerificationExpires;
-      if (userResponse.subscription) {
-        delete userResponse.subscription.endDate;
-        delete userResponse.subscription.startDate;
-      }
+      const userResponse = UserServiceHelpers.sanitizeAuthUser(user);
 
       return new SuccessResponseModel(
         {

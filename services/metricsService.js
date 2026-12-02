@@ -9,15 +9,14 @@ import { SuccessResponseModel } from '../models/responseModel.js';
 import { MetricsDashboardDto, CreateMetricDto } from '../models/dtos/metrics/index.js';
 import { persistAndNotify } from './helpers/persistAndNotify.js';
 import { ErrorHandler } from './helpers/errorHandler.js';
-import { getLocalDayRange, resolveTimeZone, toLocalYmd } from './helpers/dateTime.js';
+import { getLocalDayRange, toLocalYmd } from './helpers/dateTime.js';
 import { buildActivityDayPipeline } from './helpers/metricsActivityPipeline.js';
 import { describeStreakTransition } from './helpers/streakDays.js';
 import { PREMIUM_ACCESS_USER_SELECT, hasPremiumAccess, partitionByPremiumVisibility } from './helpers/premiumAccess.js';
 import chalk from 'chalk';
 
-const POPULATE_USER_FIELDS = 'name email avatar timezone';
+const POPULATE_USER_FIELDS = 'name email';
 const DUPLICATE_KEY_ERROR_CODE = 11000;
-// Errores del driver que garantizan que la escritura nunca llegó al servidor: son los únicos que se reintentan
 const UNSENT_WRITE_ERROR_NAMES = new Set([
   'MongoServerSelectionError',
   'MongoPoolClearedError',
@@ -26,8 +25,7 @@ const UNSENT_WRITE_ERROR_NAMES = new Set([
 
 /**
  * Corre una escritura; solo la repite una vez si el driver garantiza que no llegó al servidor.
- * Un error de resultado desconocido (p. ej. corte de red tras enviarla) no se reintenta:
- * se prefiere perder un incremento antes que contarlo dos veces.
+ * Un resultado desconocido no se reintenta: se prefiere perder un incremento antes que contarlo dos veces.
  * @param {() => Promise<*>} write
  * @returns {Promise<*>}
  */
@@ -59,10 +57,9 @@ export class MetricsService {
       const owner = await User.findById(userId).select(PREMIUM_ACCESS_USER_SELECT).lean();
       const achievementsProgress = await this._calculateAchievementsProgress(userId, hasPremiumAccess(owner));
 
-      const timeZone = resolveTimeZone(populatedMetrics.userId?.timezone);
       const response = {
         ...populatedMetrics.toObject(),
-        currentStreak: populatedMetrics.getEffectiveStreak(timeZone),
+        currentStreak: populatedMetrics.getEffectiveStreak(),
         achievementsProgress,
       };
 
@@ -118,10 +115,11 @@ export class MetricsService {
 
   /**
    * Efectos posteriores a una escritura de métricas ya confirmada: notificación "Día N de racha" y evento
-   * `streak:updated`. Cada paso va en su propio try/catch y NUNCA se reintenta, así un fallo de notificación
-   * no puede volver a correr un incremento que ya se contó.
+   * `streak:updated`.
+   * Nunca se reintentan: un fallo no puede repetir un incremento ya contado.
    * @param {string} userId
-   * @param {{streakIncreased: boolean, currentStreak: number}} written - `data` de `writeTaskMetrics`/`writeGoalMetrics`
+   * @param {{streakIncreased: boolean, currentStreak: number}} written - `data` de
+   * `writeTaskMetrics`/`writeGoalMetrics`
    * @returns {Promise<{achievementsUnlocked: Array}>}
    */
   static async afterActivityMetrics(userId, { streakIncreased, currentStreak }) {
@@ -152,10 +150,8 @@ export class MetricsService {
   /**
    * Verifica el estado de las rachas. No escribe: la racha rota se resuelve al leer (racha efectiva).
    * @param {string} userId
-   * @param {Object} [context]
-   * @param {string|null} [context.timezone] - Zona del usuario (`req.userDoc.timezone`)
    */
-  static async checkAndUpdateStreaks(userId, { timezone } = {}) {
+  static async checkAndUpdateStreaks(userId) {
     try {
       const metrics = await Metrics.findOne({ userId });
 
@@ -163,7 +159,7 @@ export class MetricsService {
         return new NotFoundResponseModel('Métricas del usuario no encontradas');
       }
 
-      const effectiveStreak = metrics.getEffectiveStreak(resolveTimeZone(timezone));
+      const effectiveStreak = metrics.getEffectiveStreak();
       const expired = metrics.currentStreak > 0 && effectiveStreak === 0;
 
       return new SuccessResponseModel(
@@ -190,7 +186,7 @@ export class MetricsService {
         return new NotFoundResponseModel('Métricas del usuario no encontradas');
       }
 
-      const dashboard = MetricsDashboardDto.fromMetrics(metrics, resolveTimeZone(metrics.userId?.timezone));
+      const dashboard = MetricsDashboardDto.fromMetrics(metrics);
 
       return new SuccessResponseModel(dashboard, 'Dashboard obtenido correctamente');
     } catch (error) {
@@ -201,11 +197,9 @@ export class MetricsService {
   /**
    * Obtiene solo la racha actual del usuario
    * @param {string} userId - ID del usuario
-   * @param {Object} [context]
-   * @param {string|null} [context.timezone] - Zona del usuario (`req.userDoc.timezone`)
    * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>}
    */
-  static async getCurrentStreak(userId, { timezone } = {}) {
+  static async getCurrentStreak(userId) {
     try {
       const metrics = await Metrics.findOne({ userId }).select('currentStreak lastActivityDay');
 
@@ -214,7 +208,7 @@ export class MetricsService {
       }
 
       return new SuccessResponseModel(
-        { currentStreak: metrics.getEffectiveStreak(resolveTimeZone(timezone)) },
+        { currentStreak: metrics.getEffectiveStreak() },
         'Racha actual obtenida correctamente'
       );
     } catch (error) {
@@ -289,19 +283,7 @@ export class MetricsService {
   }
 
   /**
-   * Zona horaria del usuario (ART si todavía no tiene una).
-   * @private
-   * @param {string} userId
-   * @returns {Promise<string>}
-   */
-  static async _findUserTimeZone(userId) {
-    const user = await User.findById(userId).select('timezone').lean();
-    return resolveTimeZone(user?.timezone);
-  }
-
-  /**
-   * Escritura atómica de una actividad: día local en la zona del usuario, pipeline sobre el documento y,
-   * a partir del documento previo que devuelve la MISMA operación, racha previa efectiva y si la racha subió.
+   * Escritura atómica de una actividad (día ART, racha previa efectiva y si la racha subió).
    * @private
    * @param {string} userId
    * @param {'task'|'goal'} kind
@@ -313,9 +295,8 @@ export class MetricsService {
     const action = kind === 'task' ? 'registrar tarea completada' : 'registrar meta completada';
 
     try {
-      const timeZone = await this._findUserTimeZone(userId);
-      const day = toLocalYmd(occurredAt, timeZone);
-      const dayStart = getLocalDayRange(day, timeZone).start;
+      const day = toLocalYmd(occurredAt);
+      const dayStart = getLocalDayRange(day).start;
 
       const writeActivity = () =>
         Metrics.findOneAndUpdate({ userId }, buildActivityDayPipeline({ kind, day, dayStart, occurredAt }), {
@@ -346,8 +327,7 @@ export class MetricsService {
   }
 
   /**
-   * Crea el documento de métricas si no existe. Dos completadas simultáneas de un usuario nuevo pueden
-   * competir por crearlo: el que pierde (clave duplicada) simplemente sigue con el documento del ganador.
+   * Crea el documento de métricas si no existe.
    * @private
    * @param {string} userId
    */
@@ -363,8 +343,8 @@ export class MetricsService {
 
   /**
    * Calcula el porcentaje de logros completados por el usuario.
-   * Un usuario sin acceso Premium cuenta solo los logros básicos (total, completados y porcentaje); `premiumLocked` es
-   * cuántos logros premium activos hay (0 para un usuario Premium, que los tiene todos en `total`).
+   * Un usuario sin acceso Premium cuenta solo los logros básicos; `premiumLocked` es la cantidad de logros premium
+   * activos.
    * @param {string} userId - ID del usuario
    * @param {boolean} isPremium - Si el usuario tiene acceso Premium (admin o suscripción activa)
    * @returns {Promise<Object>} { completed, total, percentage, premiumLocked }

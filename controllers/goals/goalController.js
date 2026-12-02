@@ -1,6 +1,5 @@
 import { GoalService } from '../../services/goalService.js';
 import { withCompletionEvents } from '../../services/helpers/completionEvents.js';
-import { getRequestTodayYmd } from '../support/requestToday.js';
 
 /**
  * Controlador para manejar las peticiones HTTP relacionadas con metas (goals)
@@ -10,13 +9,13 @@ export class GoalController {
    * Obtiene todas las metas del usuario autenticado con filtros opcionales
    * @param {Object} req - Objeto request de Express
    * @param {string} req.userId - ID del usuario (agregado por middleware de autenticación)
-   * @param {Object} req.query - Query parameters (status, priority, search, dueDateFrom, dueDateTo, sortBy, sortOrder, cursor, limit)
+   * @param {Object} req.query - Query parameters (status, priority, search, dueDateFrom, dueDateTo, sortBy, sortOrder,
+   * cursor, limit)
    * @param {Object} res - Objeto response de Express
    * @returns {Promise<void>} No retorna valor, envía respuesta HTTP
    */
   static async getAllGoals(req, res) {
     const userId = req.userId;
-    // Pasar todos los query params como filtros (incluye paginación)
     const filters = req.query;
     const result = await GoalService.getAllGoals(userId, filters);
     res.status(result.status).json(result);
@@ -61,7 +60,7 @@ export class GoalController {
   static async createGoal(req, res) {
     const goalData = req.body;
     const userId = req.userId;
-    const result = await GoalService.createGoal(goalData, userId, { todayYmd: await getRequestTodayYmd(req) });
+    const result = await GoalService.createGoal(goalData, userId);
     res.status(result.status).json(result);
   }
 
@@ -79,7 +78,7 @@ export class GoalController {
     const { id } = req.params;
     const updateData = req.body;
     const userId = req.userId;
-    const result = await GoalService.updateGoal(id, updateData, userId, { todayYmd: await getRequestTodayYmd(req) });
+    const result = await GoalService.updateGoal(id, updateData, userId);
     res.status(result.status).json(withCompletionEvents(result));
   }
 
@@ -165,7 +164,6 @@ export class GoalController {
    * @param {Object} req.query - Query params (excludeCompleted, excludeRelatedTo)
    * @param {Object} res - Objeto response de Express
    * @returns {Promise<void>} No retorna valor, envía respuesta HTTP
-   * Útilizado para selects
    */
   static async getCatalogGoals(req, res) {
     const userId = req.userId;
@@ -191,7 +189,7 @@ export class GoalController {
   }
 
   /**
-   * Actualiza solo el estado de una meta (reglas de ciclo de vida en GoalService)
+   * Actualiza solo el estado de una meta
    * @param {Object} req - Objeto request de Express
    * @param {string} req.params.id - ID de la meta
    * @param {Object} req.body - Datos

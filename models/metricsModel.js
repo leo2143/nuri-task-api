@@ -13,9 +13,6 @@ import { getEffectiveStreak } from '../services/helpers/streakDays.js';
  * @property {string|null} lastActivityDay - Día local `YYYY-MM-DD` de la última actividad (tarea o meta)
  * @property {Date} lastActivityDate - Instante de la última actividad
  * @property {Array} history - Un registro por día local activo: `{ date, day, tasksCompleted, goalsCompleted }`
- *
- * Las escrituras de actividad no pasan por `save()`: las hace `MetricsService` con un pipeline atómico
- * (`services/helpers/metricsActivityPipeline.js`).
  */
 
 const metricsSchema = new mongoose.Schema(
@@ -24,7 +21,7 @@ const metricsSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
       required: true,
-      unique: true, // Una métrica por usuario
+      unique: true,
     },
     currentStreak: {
       type: Number,
@@ -85,14 +82,13 @@ const metricsSchema = new mongoose.Schema(
 metricsSchema.index({ lastActivityDay: 1 });
 
 /**
- * Racha efectiva: 0 si pasó más de un día local desde la última actividad. No escribe nada.
+ * Racha efectiva: 0 si pasó más de un día ART desde la última actividad. No escribe nada.
  * @method getEffectiveStreak
- * @param {string} timeZone - Zona del usuario (usar `resolveTimeZone(user.timezone)`)
  * @param {Date} [now]
  * @returns {number}
  */
-metricsSchema.methods.getEffectiveStreak = function (timeZone, now = new Date()) {
-  return getEffectiveStreak(this, toLocalYmd(now, timeZone));
+metricsSchema.methods.getEffectiveStreak = function (now = new Date()) {
+  return getEffectiveStreak(this, toLocalYmd(now));
 };
 
 metricsSchema.set('toJSON', { versionKey: false });

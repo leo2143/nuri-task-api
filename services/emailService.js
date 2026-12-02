@@ -25,12 +25,8 @@ export class EmailService {
   /**
    * Crea y configura el transportador de nodemailer
    * @returns {nodemailer.Transporter} Transportador configurado
-   * Configura nodemailer con las credenciales del archivo .env
    */
   static createTransport() {
-    // Configuración para diferentes proveedores de email
-    // Puedes usar Gmail, Outlook, o cualquier SMTP
-
     if (process.env.EMAIL_SERVICE === 'gmail') {
       return nodemailer.createTransport({
         service: 'gmail',
@@ -41,7 +37,6 @@ export class EmailService {
       });
     }
 
-    // SMTP genérico
     return nodemailer.createTransport({
       host: process.env.EMAIL_HOST || DEFAULT_SMTP_HOST,
       port: process.env.EMAIL_PORT || DEFAULT_SMTP_PORT,
@@ -59,7 +54,6 @@ export class EmailService {
    * @param {string} resetToken - Token de recuperación
    * @param {string} userName - Nombre del usuario
    * @returns {Promise<{success: boolean, message: string}>} Resultado del envío
-   * Envía un email con el enlace para resetear la contraseña
    */
   static async sendPasswordResetEmail(email, resetToken, userName) {
     try {
@@ -216,7 +210,6 @@ export class EmailService {
         `,
       };
 
-      // Enviar el correo
       const info = await transporter.sendMail(mailOptions);
 
       console.log(chalk.green('✓ Email enviado correctamente:'), info.messageId);
@@ -326,7 +319,6 @@ export class EmailService {
    * @param {string} email - Email del destinatario
    * @param {string} userName - Nombre del usuario
    * @returns {Promise<{success: boolean, message: string}>} Resultado del envío
-   * Envía un email de confirmación cuando la contraseña ha sido cambiada exitosamente
    */
   static async sendPasswordChangedConfirmation(email, userName) {
     try {

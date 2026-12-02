@@ -141,28 +141,4 @@ export const setupTodoRoutes = app => {
     }] */
     return TodoController.deleteTodo(req, res);
   });
-
-  app.post('/api/todos/:id/comments', validateToken, (req, res) => {
-    // #swagger.tags = ['Todos']
-    // #swagger.summary = 'Agrega un comentario a una tarea'
-    /* #swagger.parameters['id'] = {
-         in: 'path',
-         description: 'ID de la tarea',
-         required: true,
-         type: 'string'
-    } */
-    /* #swagger.parameters['body'] = {
-         in: 'body',
-         description: 'Datos del comentario',
-         required: true,
-         schema: {
-           text: 'Revisar validación',
-           author: 'Juan Pérez'
-         }
-    } */
-    /* #swagger.security = [{
-         "bearerAuth": []
-    }] */
-    return TodoController.addCommentToTodo(req, res);
-  });
 };

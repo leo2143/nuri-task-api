@@ -30,7 +30,7 @@ const doc = {
   produces: ['application/json'],
   tags: [
     { name: 'Users', description: 'Gestión de usuarios y autenticación' },
-    { name: 'Auth', description: 'Inicio de sesión con Google' },
+    { name: 'Google Auth', description: 'Inicio de sesión con Google' },
     { name: 'Todos', description: 'Gestión de tareas' },
     { name: 'Goals', description: 'Gestión de metas' },
     { name: 'Metrics', description: 'Métricas de progreso' },
@@ -38,7 +38,6 @@ const doc = {
     { name: 'Achievements', description: 'Gestión de logros (solo admin)' },
     { name: 'User Achievements', description: 'Progreso personal de logros' },
     { name: 'Cloudinary', description: 'Operaciones con imágenes en Cloudinary' },
-    { name: 'Notifications - Demo', description: 'Disparo on-demand de jobs de notificación (solo admin)' },
   ],
   securityDefinitions: {
     bearerAuth: {
@@ -60,8 +59,7 @@ const endpointsFiles = [
   './controllers/moodboard/routes.js',
   './controllers/achievements/routes.js',
   './controllers/cloudinary/routes.js',
-  './controllers/auth/routes.js',
-  './controllers/admin/routes.js',
+  './controllers/googleAuth/routes.js',
 ];
 
 swaggerAutogen(outputFile, endpointsFiles, doc).then(() => {

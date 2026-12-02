@@ -146,7 +146,7 @@ goalSchema.pre('countDocuments', function () {
 
 /**
  * Progreso 0-100 según hijos: tareas y submetas con el mismo peso.
- * Sin hijos → 0. El status no se deriva de este valor.
+ * Sin hijos → 0.
  * @param {{ totalTasks?: number, completedTasks?: number, totalSubGoals?: number, completedSubGoals?: number }} goal
  * @returns {number}
  */
@@ -162,7 +162,6 @@ export function calculateGoalProgress(goal) {
 
 /**
  * Actualiza los contadores de tareas y recalcula el progreso
- * Debe llamarse cuando se agregan, completan o eliminan tareas asociadas
  * @method updateTaskCount
  * @returns {Promise<void>}
  */
@@ -172,12 +171,11 @@ goalSchema.methods.updateTaskCount = async function () {
 
   this.totalTasks = tasks.length;
   this.completedTasks = tasks.filter(t => t.completed).length;
-  this.progress = this.calculatedProgress;
+  this.progress = calculateGoalProgress(this);
 };
 
 /**
  * Actualiza los contadores de submetas y recalcula el progreso
- * Debe llamarse cuando se completa o elimina una submeta
  * @method updateSubGoalCount
  * @returns {Promise<void>}
  */
@@ -187,17 +185,8 @@ goalSchema.methods.updateSubGoalCount = async function () {
 
   this.totalSubGoals = subGoals.length;
   this.completedSubGoals = subGoals.filter(g => g.status === 'completed').length;
-  this.progress = this.calculatedProgress;
+  this.progress = calculateGoalProgress(this);
 };
-
-/**
- * Calcula el progreso basado en tareas y submetas completadas
- * @virtual calculatedProgress
- * @returns {number} Progreso de 0 a 100
- */
-goalSchema.virtual('calculatedProgress').get(function () {
-  return calculateGoalProgress(this);
-});
 
 goalSchema.set('toJSON', { versionKey: false });
 goalSchema.set('toObject', { versionKey: false });

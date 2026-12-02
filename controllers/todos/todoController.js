@@ -1,6 +1,5 @@
 import { TodoService } from '../../services/todoService.js';
 import { withCompletionEvents } from '../../services/helpers/completionEvents.js';
-import { getRequestTodayYmd } from '../support/requestToday.js';
 
 /**
  * Controlador para manejar las peticiones HTTP relacionadas con tareas (todos)
@@ -21,7 +20,6 @@ export class TodoController {
   static async getAllTodos(req, res) {
     try {
       const userId = req.userId;
-      // Pasar todos los query params como filtros (incluye paginación)
       const filters = req.query;
 
       const result = await TodoService.getAllTodos(filters, userId);
@@ -54,7 +52,7 @@ export class TodoController {
   static async createTodo(req, res) {
     const todoData = req.body;
     const userId = req.userId;
-    const result = await TodoService.createTodo(todoData, userId, { todayYmd: await getRequestTodayYmd(req) });
+    const result = await TodoService.createTodo(todoData, userId);
     res.status(result.status).json(result);
   }
 
@@ -62,7 +60,7 @@ export class TodoController {
     const id = req.params.id;
     const todoData = req.body;
     const userId = req.userId;
-    const result = await TodoService.updateTodo(id, todoData, userId, { todayYmd: await getRequestTodayYmd(req) });
+    const result = await TodoService.updateTodo(id, todoData, userId);
     res.status(result.status).json(result);
   }
 
@@ -131,29 +129,5 @@ export class TodoController {
     const userId = req.userId;
     const result = await TodoService.getTodosByGoalId(goalId, userId, req.query);
     res.status(result.status).json(result);
-  }
-
-  /**
-   * Agrega un comentario a una tarea
-   * @param {Object} req - Objeto request de Express
-   * @param {string} req.params.id - ID de la tarea
-   * @param {Object} req.body - Datos del comentario
-   * @param {string} req.body.text - Texto del comentario (requerido)
-   * @param {string} req.userId - ID del usuario (agregado por middleware de autenticación)
-   * @param {Object} res - Objeto response de Express
-   * @returns {Promise<void>} No retorna valor, envía respuesta HTTP
-   */
-  static async addCommentToTodo(req, res) {
-    try {
-      const todoId = req.params.id;
-      const commentData = req.body;
-      const userId = req.userId;
-
-      const result = await TodoService.addCommentToTodo(todoId, commentData, userId, req.user?.name);
-      res.status(result.status).json(result);
-    } catch (error) {
-      console.error('Error en addCommentToTodo:', error);
-      res.status(500).json({ message: 'Error interno del servidor', status: 500, success: false });
-    }
   }
 }

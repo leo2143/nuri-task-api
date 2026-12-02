@@ -10,19 +10,16 @@ import { setupCronRoutes } from '../controllers/cron/routes.js';
 import { setupNotificationRoutes } from '../controllers/notifications/routes.js';
 import { setupSubscriptionRoutes } from '../controllers/subscription/routes.js';
 import { setupWebhookRoutes } from '../controllers/webhooks/routes.js';
-import { setupAuthRoutes } from '../controllers/auth/routes.js';
-import { setupAdminDemoRoutes } from '../controllers/admin/routes.js';
+import { setupGoogleAuthRoutes } from '../controllers/googleAuth/routes.js';
 import { notFoundHandler, errorHandler, healthCheck } from '../middlewares/errorMiddleware.js';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { readFileSync } from 'fs';
 import express from 'express';
 
-// Para obtener __dirname en ES modules
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-// Cargar swagger_output.json
 const swaggerFile = JSON.parse(readFileSync(new URL('../swagger_output.json', import.meta.url)));
 
 /**
@@ -32,7 +29,6 @@ const swaggerFile = JSON.parse(readFileSync(new URL('../swagger_output.json', im
    * Configura todas las rutas de la API, middlewares globales y manejo de errores
  */
 export const setupRoutes = app => {
-  // Health check endpoint
   app.get('/health', healthCheck);
 
   app.get('/', (req, res) => {
@@ -40,7 +36,7 @@ export const setupRoutes = app => {
     res.sendFile(indexPath);
   });
 
-  setupAuthRoutes(app);
+  setupGoogleAuthRoutes(app);
   setupTodoRoutes(app);
   setupUserRoutes(app);
   setupGoalRoutes(app);
@@ -53,23 +49,19 @@ export const setupRoutes = app => {
   setupNotificationRoutes(app);
   setupSubscriptionRoutes(app);
   setupWebhookRoutes(app);
-  setupAdminDemoRoutes(app);
 
-  // Servir archivos estáticos de Swagger UI
   app.use('/swagger-ui', express.static(join(__dirname, '..', 'public', 'swagger-ui')));
 
-  // Servir el archivo swagger.json dinámicamente
   app.get('/api-docs/swagger.json', (req, res) => {
     res.setHeader('Content-Type', 'application/json');
     res.json(swaggerFile);
   });
 
-  // Redirigir /api-docs a la UI de Swagger
   app.get('/api-docs', (req, res) => {
     res.redirect('/swagger-ui/');
   });
 
-  // Middlewares globales (deben ir al final)
+  // Middlewares globales, al final de todas las rutas
   app.use(notFoundHandler);
   app.use(errorHandler);
 };

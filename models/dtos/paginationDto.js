@@ -1,15 +1,22 @@
 import mongoose from 'mongoose';
 import { paginationSchema, validateZod } from './zodHelpers.js';
 
-/**
- * Cursor + limit. No tiene toPlainObject: los hijos usan toMongoQuery / applyCursorToQuery.
- */
+const DEFAULT_LIMIT = 10;
+const MAX_LIMIT = 100;
+
 export class PaginationDto {
   static schema = paginationSchema;
 
+  /** Límite entre 1 y MAX_LIMIT; ausente o inválido usa DEFAULT_LIMIT. */
+  static normalizeLimit(value) {
+    const limit = Math.trunc(Number(value));
+    if (!Number.isFinite(limit) || limit < 1) return DEFAULT_LIMIT;
+    return Math.min(limit, MAX_LIMIT);
+  }
+
   constructor(data) {
     this.cursor = data.cursor || null;
-    this.limit = Number(data.limit) || 10;
+    this.limit = PaginationDto.normalizeLimit(data.limit);
   }
 
   /**
@@ -28,7 +35,6 @@ export class PaginationDto {
   processPaginationResults(items) {
     const hasMore = items.length > this.limit;
     const results = hasMore ? items.slice(0, this.limit) : items;
-    // Solo generar nextCursor si hay más registros
     const nextCursor = hasMore && results.length > 0 ? results[results.length - 1]._id.toString() : null;
 
     return {
@@ -54,7 +60,7 @@ export class PaginationDto {
   /**
    * Aplica condición del cursor al query de MongoDB.
    * El sort del find tiene que ser `{ _id }` con el mismo sortOrder.
-   * @param {Object} query - Query object existente
+   * @param {Object} query - Query de MongoDB existente
    * @param {string} sortOrder - Orden de clasificación ('asc' o 'desc')
    * @returns {Object} Query con cursor agregado
    */

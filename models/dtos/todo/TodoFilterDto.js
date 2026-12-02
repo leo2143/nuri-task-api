@@ -70,7 +70,6 @@ export class TodoFilterDto extends PaginationDto {
     }
 
     if (this.completed !== undefined) {
-      // Convertir a booleano si viene como string
       query.completed = toQueryBoolean(this.completed);
     }
 

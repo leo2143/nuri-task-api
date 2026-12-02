@@ -6,13 +6,12 @@ import { SuccessResponseModel } from '../models/responseModel.js';
 import { PaginationDto } from '../models/dtos/paginationDto.js';
 import { ErrorHandler } from './helpers/errorHandler.js';
 import { persistAndNotify } from './helpers/persistAndNotify.js';
-import { evaluateAchievementConditions, conditionsNeedTimezone, getCurrentWindowKey } from './achievementConditions.js';
+import { evaluateAchievementConditions, getCurrentWindowKey } from './helpers/achievementConditions.js';
 import {
   buildAbsoluteProgressPipeline,
   buildIncrementProgressPipeline,
   buildWindowProgressPipeline,
 } from './helpers/achievementProgressPipeline.js';
-import { resolveTimeZone } from './helpers/dateTime.js';
 import {
   PREMIUM_ACCESS_USER_SELECT,
   hasPremiumAccess,
@@ -22,13 +21,12 @@ import {
 import mongoose from 'mongoose';
 import chalk from 'chalk';
 
-const POPULATE_USER_FIELDS = 'name email avatar';
-// Completar a todos los usuarios tras bajar un objetivo corre dentro del PUT del admin (Vercel: maxDuration = 60 s):
-// se hace por tandas y con un presupuesto de tiempo; lo que no alcanza se completa con el próximo evento del usuario.
+const POPULATE_USER_FIELDS = 'name email';
+// Tandas con presupuesto de tiempo al completar usuarios tras bajar un objetivo (maxDuration de 60 s)
 const COMPLETION_BATCH_SIZE = 200;
 const COMPLETION_TIME_BUDGET_MS = 40_000;
 const COMPLETION_CONCURRENCY = 10;
-// Un resumen reclamado y no confirmado se puede reclamar de nuevo pasado este lease (la función murió a mitad de camino)
+// Pasado este lease un resumen reclamado y no confirmado se puede reclamar de nuevo
 const PREMIUM_SUMMARY_LEASE_MS = 2 * 60 * 1000;
 const DEFAULT_PROGRESS = {
   currentCount: 0,
@@ -38,7 +36,7 @@ const DEFAULT_PROGRESS = {
 };
 
 /**
- * Corre `task` sobre cada elemento con a lo sumo `limit` ejecuciones en paralelo (sin dependencias nuevas).
+ * Corre `task` sobre cada elemento con a lo sumo `limit` ejecuciones en paralelo.
  * @template T, R
  * @param {T[]} items
  * @param {number} limit
@@ -59,8 +57,8 @@ async function mapWithConcurrency(items, limit, task) {
 export class UserAchievementService {
   /**
    * Obtiene todos los logros con el progreso del usuario.
-   * Un usuario sin acceso Premium recibe los logros premium bloqueados (`isAccessible: false`, progreso por defecto) y
-   * sin descripción ni reglas: solo `_id`, `tier`, `title`, `imageUrl` e `isActive`.
+   * Un usuario sin acceso Premium recibe los logros premium bloqueados (`isAccessible: false`) y sin descripción ni
+   * reglas.
    * @param {string} userId - ID del usuario
    * @param {Object} pagination - Opciones de paginación
    * @returns {Promise<SuccessResponseModel|ErrorResponseModel>} Respuesta con los logros y el progreso del usuario
@@ -85,7 +83,6 @@ export class UserAchievementService {
 
       const { results: paginatedAchievements, meta } = paginationDto.processPaginationResults(achievements);
 
-      // Solo busco progreso para los logros que el usuario puede desbloquear
       const accessibleAchievementIds = paginatedAchievements
         .filter(achievement => isPremium || achievement.tier === 'basic')
         .map(achievement => achievement._id);
@@ -118,12 +115,11 @@ export class UserAchievementService {
 
   /**
    * Obtiene el progreso del usuario en un logro específico.
-   * Un usuario sin acceso Premium ve un logro premium con el progreso por defecto, sin importar lo que haya guardado
-   * (progreso o finalización silenciosa): la puerta de acceso vive acá y no depende del middleware de la ruta.
-   * En ese caso el logro viaja sin descripción ni reglas (solo `_id`, `tier`, `title`, `imageUrl` e `isActive`).
+   * Un usuario sin acceso Premium ve un logro premium con el progreso por defecto y sin descripción ni reglas.
    * @param {string} userId - ID del usuario
    * @param {string} achievementId - ID del logro
-   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con el progreso del usuario
+   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con el progreso del
+   * usuario
    * Incluye populate de userId (User) y achievementId (Achievement)
    */
   static async getUserAchievementProgress(userId, achievementId) {
@@ -148,7 +144,6 @@ export class UserAchievementService {
         .populate('achievement');
 
       if (!userAchievement) {
-        // Si no existe progreso, devolver valores por defecto
         return new SuccessResponseModel(
           {
             achievement: achievementData,
@@ -166,9 +161,9 @@ export class UserAchievementService {
 
   /**
    * Obtiene estadísticas de logros del usuario.
-   * Un usuario sin acceso Premium cuenta solo los logros básicos activos (`total`, `notStarted` y la tasa); `premiumLocked`
-   * es cuántos logros premium activos hay (0 para un usuario Premium, que los tiene todos en `total`).
-   * Los logros inactivos no cuentan: ni en el total ni en el progreso.
+   * Un usuario sin acceso Premium cuenta solo los logros básicos activos; `premiumLocked` es la cantidad de logros
+   * premium activos.
+   * Los logros inactivos no cuentan.
    * @param {string} userId - ID del usuario
    * @returns {Promise<SuccessResponseModel|ErrorResponseModel>}
    */
@@ -222,7 +217,8 @@ export class UserAchievementService {
    * Resetea el progreso del usuario en un logro (solo administradores)
    * @param {string} userId - ID del usuario
    * @param {string} achievementId - ID del logro
-   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con la confirmación de eliminación
+   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con la confirmación de
+   * eliminación
    */
   static async resetProgress(userId, achievementId) {
     try {
@@ -240,17 +236,16 @@ export class UserAchievementService {
 
   /**
    * Procesa un evento de usuario y actualiza el progreso en todos los logros que lo escuchan.
-   * Se llama desde otros servicios (todoService, goalService, metricsService) sin interrumpir
-   * el flujo principal: los errores aquí nunca rompen la respuesta al usuario (side-effect; 017).
-   * @param {string} triggerEvent - Evento disparado ('task:completed', 'goal:completed', 'task:goal-changed', 'streak:updated')
+   * Los errores aquí nunca rompen el flujo principal.
+   * @param {string} triggerEvent - Evento disparado ('task:completed', 'goal:completed', 'task:goal-changed',
+   * 'streak:updated')
    * @param {string} userId - ID del usuario que disparó el evento
    * @param {number|null} value - Solo para 'streak:updated': valor absoluto del streak actual
-   * @param {Object} [context] - Datos del evento que el servidor ya conoce; el cliente nunca los aporta
-   * @param {Date} [context.occurredAt] - Instante real del evento (`completedAt` de la tarea, `firstCompletedAt` de la meta).
-   *   Si falta se usa el momento actual. NO es el momento en que se procesa un evento atrasado
+   * @param {Object} [context] - Datos del evento
+   * @param {Date} [context.occurredAt] - Instante real del evento; si falta se usa el momento actual
    * @param {Date} [context.startedAt] - Inicio del ciclo medido (`createdAt` de la meta), para `maxDurationHours`
-   * @param {string} [context.timezone] - Zona del usuario; si falta y alguna condición la necesita se lee del usuario
-   * @returns {Promise<{notifiedAchievement: boolean, achievementsUnlocked: Array<{id: string, title: string, description: string}>}>}
+   * @returns {Promise<{notifiedAchievement: boolean, achievementsUnlocked: Array<{id: string, title: string,
+   * description: string}>}>}
    *   Si este evento desbloqueó y notificó un logro, y cuáles se completaron en esta llamada
    */
   static async processEvent(triggerEvent, userId, value = null, context = {}) {
@@ -263,7 +258,6 @@ export class UserAchievementService {
       const evaluationContext = {
         occurredAt: context.occurredAt ?? new Date(),
         startedAt: context.startedAt ?? null,
-        timezone: await this._resolveEventTimezone(userId, context.timezone, matchingAchievements),
       };
 
       const eligibleAchievements = [];
@@ -296,27 +290,7 @@ export class UserAchievementService {
   }
 
   /**
-   * Zona con la que se evalúan las condiciones: la del contexto, o la del usuario solo si algún logro la necesita.
-   * @private
-   * @param {string} userId
-   * @param {string|undefined} contextTimezone
-   * @param {Array} achievements - Logros que escuchan el evento
-   * @returns {Promise<string>}
-   */
-  static async _resolveEventTimezone(userId, contextTimezone, achievements) {
-    if (contextTimezone) return resolveTimeZone(contextTimezone);
-    if (!achievements.some(achievement => conditionsNeedTimezone(achievement.conditions))) {
-      return resolveTimeZone(null);
-    }
-
-    const user = await User.findById(userId).select('timezone').lean();
-    return resolveTimeZone(user?.timezone);
-  }
-
-  /**
    * Pipeline de escritura del progreso según cómo cuenta el logro.
-   * Con `sameWindow` y más de un evento requerido el progreso es el de la instancia de franja vigente; en otro caso
-   * es acumulado (o el valor absoluto de la racha).
    * @private
    * @param {Object} params
    * @param {Object} params.achievement
@@ -332,12 +306,12 @@ export class UserAchievementService {
   }
 
   /**
-   * Después de escribir el progreso completa los logros que alcanzaron su targetCount.
-   * Un logro completado nunca se revierte: ni una racha que cae ni una edición del admin lo deshacen.
+   * Completa los logros que alcanzaron su targetCount; un logro completado nunca se revierte.
    * @private
    * @param {string} userId
    * @param {Array} achievements - Logros evaluados (con _id y targetCount)
-   * @returns {Promise<{notifiedAchievement: boolean, achievementsUnlocked: Array<{id: string, title: string, description: string}>}>}
+   * @returns {Promise<{notifiedAchievement: boolean, achievementsUnlocked: Array<{id: string, title: string,
+   * description: string}>}>}
    */
   static async _checkAndCompleteAchievements(userId, achievements) {
     const achievementById = new Map(achievements.map(achievement => [achievement._id.toString(), achievement]));
@@ -356,21 +330,13 @@ export class UserAchievementService {
   }
 
   /**
-   * Reclama (completa) filas de progreso. El reclamo es condicional por fila (`status != completed`, `currentCount`
-   * todavía en el `targetCount` leído y, con `sameWindow`, la misma franja con la que se seleccionó la fila): si dos
-   * llamados compiten por la misma fila solo uno la reclama, y un reinicio de progreso concurrente la deja sin completar.
-   * La guarda compara contra el `targetCount` en memoria (leído al seleccionar): NO relee el logro ni usa la sesión de la
-   * edición, así que un objetivo subido en el medio no se revalida y la fila puede completarse por debajo del nuevo
-   * objetivo (carrera aceptada, la completitud es irreversible). Solo se completan filas que cumplían el objetivo leído
-   * en ese momento.
-   *
-   * El mismo reclamo deja constancia del aviso: toda finalización que se va a notificar escribe `notifiedAt`. La única
-   * excepción es la finalización SILENCIOSA de un logro premium de un usuario free (`notifiedAt: null`, sin aviso): la
-   * recoge el resumen de activación Premium (`notifyEarnedPremiumAchievements`).
+   * Reclama (completa) filas de forma condicional por fila.
+   * Una finalización silenciosa no escribe `notifiedAt`.
    * @private
    * @param {Array} rows - Filas de UserAchievement que alcanzaron el objetivo
    * @param {Map<string, Object>} achievementById - Logros por id (string)
-   * @returns {Promise<Array<{userId: string, achievement: Object, isSilent: boolean}>>} Solo las filas que ESTE llamado reclamó
+   * @returns {Promise<Array<{userId: string, achievement: Object, isSilent: boolean}>>} Solo las filas que ESTE llamado
+   * reclamó
    */
   static async _claimRows(rows, achievementById) {
     const now = new Date();
@@ -382,8 +348,7 @@ export class UserAchievementService {
 
       const isSilent = achievement.tier === 'premium' && freeOwnerIds.has(row.user.toString());
 
-      // El reclamo revalida lo que justificó la selección: un PUT concurrente pudo reiniciar el progreso (conteo y
-      // franja), y completar es irreversible. El objetivo es el leído al seleccionar (puede estar desactualizado).
+      // El reclamo revalida que el progreso no se reinició
       const claimFilter = {
         _id: row._id,
         status: { $ne: 'completed' },
@@ -406,9 +371,7 @@ export class UserAchievementService {
   }
 
   /**
-   * De las filas que completan un logro premium, los dueños SIN acceso Premium (ni admin ni suscripción activa).
-   * Es una lectura por llamada, solo si alguna fila es de un logro premium. El acceso se lee antes del reclamo: si el
-   * usuario se vuelve premium justo en el medio, esa fila queda silenciosa hasta el próximo resumen de activación.
+   * De las filas que completan un logro premium, los dueños sin acceso Premium.
    * @private
    * @param {Array} rows - Filas de UserAchievement a reclamar
    * @param {Map<string, Object>} achievementById - Logros por id (string)
@@ -432,8 +395,7 @@ export class UserAchievementService {
   }
 
   /**
-   * Notifica los logros recién reclamados, con concurrencia acotada. Un fallo de notificación se registra y no corta.
-   * Las finalizaciones silenciosas no se notifican.
+   * Notifica los logros recién reclamados con concurrencia acotada; las finalizaciones silenciosas no se notifican.
    * @private
    * @param {Array<{userId: string, achievement: Object, isSilent: boolean}>} claims
    * @returns {Promise<void>}
@@ -458,12 +420,11 @@ export class UserAchievementService {
 
   /**
    * Completa filas de progreso y notifica solo las que ESTE llamado reclamó y no son silenciosas.
-   * Una finalización silenciosa (premium de un usuario free) no cuenta como `notifiedAchievement` —así `goalService`
-   * sigue enviando el `goal_completed` aparte— ni aparece en `achievementsUnlocked` (que alimenta los toasts).
    * @private
    * @param {Array} rows - Filas de UserAchievement que alcanzaron el objetivo
    * @param {Map<string, Object>} achievementById - Logros por id (string)
-   * @returns {Promise<{notifiedAchievement: boolean, achievementsUnlocked: Array<{id: string, title: string, description: string}>}>}
+   * @returns {Promise<{notifiedAchievement: boolean, achievementsUnlocked: Array<{id: string, title: string,
+   * description: string}>}>}
    */
   static async _completeRows(rows, achievementById) {
     const claims = await this._claimRows(rows, achievementById);
@@ -481,19 +442,10 @@ export class UserAchievementService {
   }
 
   /**
-   * Avisa con UN solo resumen los logros premium que el usuario completó en silencio mientras no era Premium.
-   * Se llama al activarse el acceso Premium (webhook de suscripción, toggle admin, flag `isAdmin`); el llamador ya
-   * verificó que el usuario es Premium. Nunca lanza: un fallo se registra y el resumen se reintenta en la próxima activación.
-   *
-   * Exactamente una vez, con un lease en tres pasos:
-   *  1. CLAIM: `updateMany` de las filas completadas sin `notifiedAt` y sin lease vigente, que les estampa un
-   *     `notifyBatchId` nuevo y `notifyClaimedAt`. Dos llamados concurrentes reclaman filas distintas (la segunda ve el lease).
-   *  2. NOTIFICAR: una única notificación por el lote reclamado (`persistAndNotify`). Sin filas reclamadas no hay nada que avisar.
-   *  3. CONFIRMAR: recién con la notificación persistida se escribe `notifiedAt` en las filas del lote.
-   * Si la notificación falla, el lote se libera (se quita el lote y el lease) para que otro intento lo envíe. Si la función
-   * muere entre el claim y el confirm, las filas vuelven a ser reclamables al vencer el lease (2 minutos). Una muerte entre
-   * persistir la notificación y confirmar puede duplicar el resumen en el re-claim (aceptado, poco probable).
-   * Solo cuentan los logros premium ACTIVOS: son los que el usuario puede ver en el catálogo.
+   * Avisa con UN solo resumen los logros premium completados en silencio mientras el usuario no era Premium. Nunca
+   * lanza.
+   * Reclama el lote con lease (`notifyBatchId`/`notifyClaimedAt`), notifica y confirma con `notifiedAt`; si falla se
+   * libera el lote.
    * @param {string} userId
    * @returns {Promise<{notifiedCount: number}>} Cantidad de logros incluidos en el resumen enviado (0 si no hubo)
    */
@@ -550,43 +502,8 @@ export class UserAchievementService {
   }
 
   /**
-   * Claves de la franja vigente "ahora" para las zonas que existen entre los usuarios (a lo sumo unas pocas: la
-   * misma fecha difiere un día entre zonas). Es un filtro de base de datos; la pertenencia exacta se verifica por usuario.
-   * @private
-   * @param {Object} conditions - Condiciones de un logro con `sameWindow`
-   * @param {Date} now
-   * @returns {Promise<string[]>}
-   */
-  static async _findCurrentWindowKeys(conditions, now) {
-    const storedTimezones = await User.distinct('timezone');
-    const timezones = new Set([...storedTimezones, null].map(timezone => resolveTimeZone(timezone)));
-    return [...new Set([...timezones].map(timezone => getCurrentWindowKey(conditions, timezone, now)))];
-  }
-
-  /**
-   * Se queda con las filas cuya franja guardada es la vigente según la zona de SU usuario.
-   * @private
-   * @param {Array} rows - Filas de un logro con `sameWindow`
-   * @param {Object} conditions
-   * @param {Date} now
-   * @returns {Promise<Array>}
-   */
-  static async _keepRowsInCurrentWindow(rows, conditions, now) {
-    const owners = await User.find({ _id: { $in: rows.map(row => row.user) } })
-      .select('timezone')
-      .lean();
-    const timezoneByUserId = new Map(owners.map(owner => [owner._id.toString(), owner.timezone]));
-
-    return rows.filter(
-      row =>
-        row.window?.key ===
-        getCurrentWindowKey(conditions, resolveTimeZone(timezoneByUserId.get(row.user.toString())), now)
-    );
-  }
-
-  /**
-   * Cuenta las filas con progreso sin completar de un logro. Con `sameWindow` `currentCount` guarda el conteo de la
-   * ÚLTIMA franja que tuvo eventos y no se limpia: solo cuentan las filas cuya franja es la vigente de su usuario.
+   * Cuenta las filas con progreso sin completar de un logro.
+   * Con `sameWindow` solo cuentan las filas de la franja vigente.
    * @param {Object} achievement - Logro (con `_id` y `conditions`)
    * @returns {Promise<number>}
    */
@@ -594,41 +511,15 @@ export class UserAchievementService {
     const inProgressFilter = { achievement: achievement._id, status: { $ne: 'completed' }, currentCount: { $gt: 0 } };
     if (achievement.conditions?.sameWindow !== true) return UserAchievement.countDocuments(inProgressFilter);
 
-    const now = new Date();
-    const candidateKeys = await this._findCurrentWindowKeys(achievement.conditions, now);
-    const rowGroups = await UserAchievement.aggregate([
-      { $match: { ...inProgressFilter, 'window.key': { $in: candidateKeys } } },
-      {
-        $lookup: {
-          from: User.collection.name,
-          let: { userId: '$user' },
-          pipeline: [{ $match: { $expr: { $eq: ['$_id', '$$userId'] } } }, { $project: { timezone: 1 } }],
-          as: 'owner',
-        },
-      },
-      {
-        $group: {
-          _id: { windowKey: '$window.key', timezone: { $arrayElemAt: ['$owner.timezone', 0] } },
-          count: { $sum: 1 },
-        },
-      },
-    ]);
-
-    return rowGroups.reduce((total, { _id: group, count }) => {
-      const currentKey = getCurrentWindowKey(achievement.conditions, resolveTimeZone(group.timezone), now);
-      return group.windowKey === currentKey ? total + count : total;
-    }, 0);
+    const currentKey = getCurrentWindowKey(achievement.conditions);
+    return UserAchievement.countDocuments({ ...inProgressFilter, 'window.key': currentKey });
   }
 
   /**
-   * Tras bajar el `targetCount` de un logro, completa las filas en curso que ya alcanzaron el nuevo objetivo,
-   * por el mismo reclamo y la misma notificación que un evento. Un logro inactivo no completa a nadie.
-   * Corre por tandas de `COMPLETION_BATCH_SIZE`, en rondas de `COMPLETION_CONCURRENCY` filas (reclamo + notificación), y
-   * se corta al agotar `COMPLETION_TIME_BUDGET_MS` contado desde el inicio del PUT (límite de 60 s).
-   * Las filas que quedan sin completar se completan con el próximo evento que le cuente progreso al usuario (`_checkAndCompleteAchievements` revisa `currentCount >= targetCount` de toda fila no completada).
-   * Con `sameWindow` `currentCount` es el conteo de la ÚLTIMA franja (no se limpia): solo completan las filas cuya
-   * franja guardada es la vigente de su usuario; una franja vieja con muchos eventos no cuenta.
-   * Es un efecto posterior a la edición: un fallo se registra y no deshace el cambio ya guardado.
+   * Tras bajar el `targetCount` de un logro, completa las filas en curso que ya alcanzaron el nuevo objetivo. Un logro
+   * inactivo no completa a nadie.
+   * Corre por tandas con presupuesto de tiempo; las filas pendientes se completan con el próximo evento del usuario.
+   * Un fallo se registra y no deshace el cambio ya guardado.
    * @param {string} achievementId
    * @param {number} [startedAt] - Instante (ms) en que empezó el PUT; el presupuesto de tiempo corre desde ahí
    * @returns {Promise<{completedUsers: number, pendingCompletions: number|null}>} Usuarios completados en esta
@@ -640,20 +531,18 @@ export class UserAchievementService {
       const achievement = await Achievement.findOne({ _id: achievementId, isActive: true }).lean();
       if (!achievement) return { completedUsers: 0, pendingCompletions: 0 };
 
-      const now = new Date();
       const isSameWindow = achievement.conditions?.sameWindow === true;
       const reachedFilter = {
         achievement: achievement._id,
         status: { $ne: 'completed' },
         currentCount: { $gte: achievement.targetCount },
-        ...(isSameWindow && { 'window.key': { $in: await this._findCurrentWindowKeys(achievement.conditions, now) } }),
+        ...(isSameWindow && { 'window.key': getCurrentWindowKey(achievement.conditions) }),
       };
       const achievementById = new Map([[achievement._id.toString(), achievement]]);
       const deadline = startedAt + COMPLETION_TIME_BUDGET_MS;
 
-      // Se avanza por _id: las filas que no se completan (franja que no es la vigente de su usuario) no se reintentan.
-      // El presupuesto se revisa por ronda de concurrencia: cada ronda reclama y notifica sus filas antes de la
-      // siguiente, así nunca quedan filas reclamadas sin notificar y el exceso sobre el límite es una sola ronda.
+      // Se avanza por _id; las filas que no se completan no se reintentan
+      // Presupuesto por ronda: cada ronda reclama y notifica sus filas antes de la siguiente
       let lastVisitedId = null;
       let budgetExhausted = false;
       while (!budgetExhausted) {
@@ -662,24 +551,17 @@ export class UserAchievementService {
         const batchRows = await UserAchievement.find(batchFilter).sort({ _id: 1 }).limit(COMPLETION_BATCH_SIZE).lean();
         if (batchRows.length === 0) break;
 
-        const reachedRows = isSameWindow
-          ? await this._keepRowsInCurrentWindow(batchRows, achievement.conditions, now)
-          : batchRows;
-        for (let start = 0; start < reachedRows.length; start += COMPLETION_CONCURRENCY) {
+        for (let start = 0; start < batchRows.length; start += COMPLETION_CONCURRENCY) {
           if (Date.now() >= deadline) {
             budgetExhausted = true;
             break;
           }
-          const claims = await this._claimRows(
-            reachedRows.slice(start, start + COMPLETION_CONCURRENCY),
-            achievementById
-          );
+          const claims = await this._claimRows(batchRows.slice(start, start + COMPLETION_CONCURRENCY), achievementById);
           await this._notifyClaimedAchievements(claims);
           completedUsers += claims.length;
         }
 
-        // Una tanda cortada a la mitad no avanza el cursor: sus filas sin reclamar siguen contando como pendientes
-        // (las ya reclamadas quedan completadas y fuera del filtro).
+        // Una tanda cortada a la mitad no avanza el cursor
         if (!budgetExhausted) lastVisitedId = batchRows[batchRows.length - 1]._id;
       }
 

@@ -4,8 +4,7 @@ import { UnauthorizedResponseModel } from '../models/responseModel.js';
 const CRON_SECRET = process.env.CRON_SECRET;
 
 /**
- * Compara el header contra `Bearer <CRON_SECRET>` en tiempo constante. timingSafeEqual exige buffers del mismo
- * largo: un largo distinto ya es un rechazo (revela el largo del secreto, no su contenido).
+ * Compara el header contra `Bearer <CRON_SECRET>` en tiempo constante.
  * @param {string|undefined} authHeader
  * @returns {boolean}
  */
@@ -19,7 +18,6 @@ const isValidBearer = authHeader => {
 
 /**
  * Middleware que valida el header Authorization enviado por Vercel Cron Jobs.
- * Vercel envia: Authorization: Bearer <CRON_SECRET>
  */
 export const validateCronSecret = (req, res, next) => {
   const authHeader = req.headers.authorization;

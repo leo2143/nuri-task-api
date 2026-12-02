@@ -12,15 +12,7 @@ export class AchievementController {
    * @returns {Promise<void>} No retorna valor, envía respuesta HTTP
    */
   static async getAllAchievements(req, res) {
-    // Pasar todos los query params como filtros (incluye paginación)
-    const filters = { ...req.query };
-
-    // Convertir isActive a booleano si existe
-    if (filters.isActive !== undefined) {
-      filters.isActive = filters.isActive === 'true';
-    }
-
-    const result = await AchievementService.getAllAchievements(filters);
+    const result = await AchievementService.getAllAchievements({ ...req.query });
     res.status(result.status).json(result);
   }
 

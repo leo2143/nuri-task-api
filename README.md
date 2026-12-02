@@ -50,13 +50,12 @@ Celebramos tus progresos y te acompañamos en el camino, con mensajes cálidos y
 - [🏗️ Arquitectura](#️-arquitectura)
 - [🚀 Inicio Rápido](#-inicio-rápido)
 - [⚙️ Configuración](#️-configuración)
-- [📚 Documentación](#-documentación) — guía completa en [DOCUMENTACION.md](DOCUMENTACION.md)
+- [📚 Documentación](#-documentación)
 - [🔐 Autenticación](#-autenticación)
 - [🛠️ Scripts](#️-scripts)
 - [🌐 Despliegue](#-despliegue)
 - [📧 Sistema de Correos](#-sistema-de-correos)
 - [📊 Datos de Prueba](#-datos-de-prueba)
-- [🔮 Mejoras Futuras](#-mejoras-futuras)
 - [📄 Licencia](#-licencia)
 - [🌐 Enlaces del Proyecto](#-enlaces-del-proyecto)
 
@@ -66,40 +65,54 @@ Celebramos tus progresos y te acompañamos en el camino, con mensajes cálidos y
 
 **🎯 Gestión de Tareas**
 
-- CRUD completo con prioridades y estados
-- Sistema de comentarios y filtros avanzados
+- CRUD completo con prioridades y fechas límite
+- Filtros avanzados y paginación cursor-based
 - Vinculación con metas
 
 **🎓 Sistema de Metas**
 
-- Progreso automático basado en tareas
-- Estados personalizables y comentarios
-- Historial de progreso
+- Progreso automático basado en tareas y submetas
+- Submetas (jerarquía de metas) con detección de ciclos
+- Estados: activa, pausada y completada
 
 **🏆 Logros y Gamificación**
 
-- Logros predefinidos y personalizables
-- Desbloqueo automático por progreso
-- Sistema de tracking completo
+- Logros configurables desde el panel de administración
+- Desbloqueo automático por eventos (tareas, metas y rachas)
+- Condiciones por franja horaria y logros Premium
 
 **📊 Métricas Motivacionales**
 
-- Progreso actual (0-100%)
-- Sistema de rachas (streaks)
-- Enfoque motivacional positivo
+- Sistema de rachas (streaks) y mejor racha
+- Historial diario de actividad
+- Dashboard de progreso
 
 **🎨 Moodboards**
 
-- Imágenes y frases inspiracionales
-- Vinculación con metas
-- Gestión dinámica de contenido
+- Imágenes inspiracionales
+- Subida de imágenes a Cloudinary
+
+**🔔 Notificaciones**
+
+- Notificaciones in-app y push (Web Push)
+- Avisos programados por cron (vencimientos, rachas, resumen del día)
+- Reintentos automáticos ante fallos
+
+**💎 Suscripción Premium**
+
+- Pago recurrente con Mercado Pago
+- Funciones y logros exclusivos para usuarios Premium
+
+**🛠️ Panel de Administración**
+
+- Gestión de usuarios, logros y suscripciones
 
 **🔐 Seguridad**
 
-- Autenticación JWT + Bcrypt
-- Recuperación de contraseña por email
-- Middleware de protección de rutas
-- Tokens con expiración
+- Autenticación JWT en cookie HttpOnly + Bcrypt
+- Login con Google
+- Verificación de email y recuperación de contraseña
+- Límite de intentos en endpoints de autenticación
 
 **📧 Sistema de Emails**
 
@@ -116,21 +129,28 @@ Celebramos tus progresos y te acompañamos en el camino, con mensajes cálidos y
 ```
 Backend:        Express.js v5.1.0
 Base de Datos:  MongoDB (Mongoose v8.18.1)
-Autenticación:  JWT + Bcrypt
+Validación:     Zod
+Autenticación:  JWT + Bcrypt, Google OAuth
 Email:          Nodemailer v7.0.10
+Imágenes:       Cloudinary
+Push:           Web Push (VAPID)
+Pagos:          Mercado Pago
 Documentación:  Swagger UI + JSDoc
-Code Style:     Prettier
+Code Style:     Prettier + ESLint
 ```
 
 ### Estructura del Proyecto
 
 ```
 nuri-task-api/
-├── controllers/         # Controladores de rutas por módulo
+├── config/             # Configuración de servicios externos (Cloudinary)
+├── controllers/        # Controladores y rutas por módulo
 ├── services/           # Lógica de negocio
-├── models/             # Schemas de Mongoose + DTOs
-├── middlewares/        # Auth y manejo de errores
-├── routes/             # Definición de rutas
+│   ├── cron/           # Ejecución de los jobs programados
+│   └── helpers/        # Funciones puras reutilizadas por los servicios
+├── models/             # Schemas de Mongoose + DTOs (Zod)
+├── middlewares/        # Auth, rate limit, cron, suscripción y errores
+├── routes/             # Registro central de rutas
 ├── resources/          # Templates de email y datos de prueba
 ├── public/             # Assets estáticos
 └── swagger_output.json # Documentación API
@@ -235,8 +255,6 @@ mongod --dbpath=/ruta/a/tu/carpeta/datos
 
 ## 📚 Documentación
 
-La explicación de arquitectura, modelo de datos, endpoints reales, Zod, auth, reglas de negocio e integraciones está en **[DOCUMENTACION.md](DOCUMENTACION.md)**. Este README es el arranque rápido; aquel es la referencia para la tesis.
-
 ### Swagger UI
 
 Documentación interactiva disponible en:
@@ -258,99 +276,20 @@ Esta solución está basada en el enfoque documentado (https://www.linkedin.com/
 
 ### Endpoints Principales
 
-#### 🔐 Autenticación
+La lista completa, con parámetros, cuerpos y respuestas, está en Swagger (`/api-docs`). Resumen por módulo:
 
-```
-POST   /api/users/register          # Registrar usuario
-POST   /api/users/login             # Iniciar sesión
-POST   /api/users/forgot-password   # Solicitar recuperación
-POST   /api/users/reset-password    # Resetear contraseña
-```
-
-#### 📝 Tareas
-
-```
-GET    /api/todos                   # Listar tareas (con filtros)
-GET    /api/todos/:id               # Obtener tarea
-POST   /api/todos                   # Crear tarea
-PUT    /api/todos/:id               # Actualizar tarea
-DELETE /api/todos/:id               # Eliminar tarea
-POST   /api/todos/:id/comments      # Agregar comentario
-```
-
-**Filtros disponibles en `GET /api/todos`:**
-
-| Query Param | Tipo | Descripcion |
+| Módulo | Prefijo | Qué cubre |
 |---|---|---|
-| `search` | string | Busqueda por titulo (regex case-insensitive) |
-| `completed` | boolean | Filtrar por estado completado/pendiente |
-| `priority` | `low` \| `medium` \| `high` | Filtrar por prioridad |
-| `dueDateFrom` | date (ISO) | Fecha de vencimiento minima |
-| `dueDateTo` | date (ISO) | Fecha de vencimiento maxima |
-| `sortOrder` | `asc` \| `desc` | Orden de resultados |
-| `limit` | number | Cantidad por pagina (max 100, default 10) |
-| `cursor` | string | ID del ultimo elemento para paginacion cursor-based |
-
-#### 🎯 Metas
-
-```
-GET    /api/goals                   # Listar metas (con filtros)
-POST   /api/goals                   # Crear meta
-PUT    /api/goals/:id               # Actualizar meta
-DELETE /api/goals/:id               # Eliminar meta
-POST   /api/goals/:id/comments      # Agregar comentario
-```
-
-**Filtros disponibles en `GET /api/goals`:**
-
-| Query Param | Tipo | Descripcion |
-|---|---|---|
-| `search` | string | Busqueda por titulo y descripcion (regex case-insensitive) |
-| `status` | `active` \| `paused` \| `completed` | Filtrar por estado |
-| `priority` | `low` \| `medium` \| `high` | Filtrar por prioridad |
-| `dueDateFrom` | date (ISO) | Fecha de vencimiento minima |
-| `dueDateTo` | date (ISO) | Fecha de vencimiento maxima |
-| `parentGoalId` | string | Filtrar submetas de una meta padre |
-| `sortOrder` | `asc` \| `desc` | Orden de resultados |
-| `limit` | number | Cantidad por pagina (max 100, default 10) |
-| `cursor` | string | ID del ultimo elemento para paginacion cursor-based |
-
-#### 🏆 Logros
-
-```
-GET    /api/achievements            # Logros del sistema (con filtros)
-GET    /api/achievements/user       # Logros del usuario
-POST   /api/achievements/unlock     # Desbloquear logro
-POST   /api/achievements/increment  # Incrementar progreso
-```
-
-**Filtros disponibles en `GET /api/achievements`:**
-
-| Query Param | Tipo | Descripcion |
-|---|---|---|
-| `search` | string | Busqueda por titulo y descripcion |
-| `type` | `task` \| `goal` \| `metric` \| `streak` | Filtrar por tipo de logro |
-| `isActive` | boolean | Filtrar por estado activo/inactivo |
-| `sortOrder` | `asc` \| `desc` | Orden de resultados |
-| `limit` | number | Cantidad por pagina |
-| `cursor` | string | Paginacion cursor-based |
-
-#### 📊 Métricas
-
-```
-GET    /api/metrics/:goalId         # Métricas de meta
-POST   /api/metrics                 # Crear métricas
-PUT    /api/metrics/:goalId         # Actualizar métricas
-```
-
-#### 🎨 Moodboards
-
-```
-GET    /api/moodboards              # Listar moodboards
-POST   /api/moodboards              # Crear moodboard
-PUT    /api/moodboards/:id          # Actualizar
-DELETE /api/moodboards/:id          # Eliminar
-```
+| Usuarios y auth | `/api/users`, `/api/user`, `/api/auth/google` | Registro, login (email o Google), logout, verificación de email, recuperación y cambio de contraseña, perfil |
+| Tareas | `/api/todos` | CRUD, completar, filtros y paginación |
+| Metas | `/api/goals` | CRUD, submetas, pausar y reanudar, progreso |
+| Logros | `/api/achievements`, `/api/user/achievements` | Catálogo, progreso del usuario y estadísticas |
+| Métricas | `/api/metrics` | Racha actual y dashboard |
+| Moodboard | `/api/moodboard` | Imágenes del tablero |
+| Notificaciones | `/api/notifications`, `/api/push` | Notificaciones in-app y suscripciones push |
+| Suscripción | `/api/subscription`, `/api/webhooks` | Alta y baja Premium, webhook de Mercado Pago |
+| Administración | `/api/admin` | Gestión de usuarios, logros y suscripciones |
+| Cron | `/api/cron` | Dispatcher horario de notificaciones (protegido con `CRON_SECRET`) |
 
 ---
 
@@ -360,9 +299,9 @@ DELETE /api/moodboards/:id          # Eliminar
 
 **Flujo:**
 
-1. Usuario envía credenciales a `/api/users/login`
-2. API valida y genera JWT token
-3. Cliente incluye token en header `Authorization: Bearer <token>`
+1. El usuario envía credenciales a `POST /api/users/login` (o su token de Google a `POST /api/auth/google`)
+2. La API valida y genera un JWT
+3. El JWT viaja en la cookie HttpOnly `nuri_auth`; como alternativa se acepta el header `Authorization: Bearer <token>`
 
 ### Recuperación de Contraseña
 
@@ -457,36 +396,35 @@ ${resetToken}
 
 ## 📊 Datos de Prueba
 
-Archivos de ejemplo en `resources/moongo-scripts/`:
+Seed para **desarrollo local** en `resources/moongo-scripts/`. Nunca lo importes en producción.
+
+Importá en este orden (los documentos se referencian por `_id`):
 
 ```bash
-# Importar con mongoimport
 mongoimport --db nuri-task-db --collection users \
   --file resources/moongo-scripts/users-data.json --jsonArray
-
-mongoimport --db nuri-task-db --collection todos \
-  --file resources/moongo-scripts/todos-data.json --jsonArray
 
 mongoimport --db nuri-task-db --collection goals \
   --file resources/moongo-scripts/goals-data.json --jsonArray
 
+mongoimport --db nuri-task-db --collection todos \
+  --file resources/moongo-scripts/todos-data.json --jsonArray
+
 mongoimport --db nuri-task-db --collection metrics \
   --file resources/moongo-scripts/metrics-data.json --jsonArray
+
+mongoimport --db nuri-task-db --collection moodboards \
+  --file resources/moongo-scripts/moodboards-data.json --jsonArray
 
 mongoimport --db nuri-task-db --collection achievements \
   --file resources/moongo-scripts/achievements-data.json --jsonArray
 ```
 
----
-
-## 🔮 Mejoras Futuras
-
-### Funcionalidades Implementadas
-
-- ~~**Paginado**: Implementación de paginado para las búsquedas en general (todos, goals, achievements, etc.)~~ - Implementado con paginación cursor-based
-- ~~**Filtros avanzados**: Filtros por query params en endpoints de listado~~ - Implementado con DTOs de filtrado para todos, goals, achievements y users
-
-### Funcionalidades Pendientes
+- Contraseña de todos los usuarios: `NuriSeed2026!`
+- Admins: `leonardo@example.com` y `david@example.com`
+- Premium: `david@example.com` y `maria@example.com`
+- Las metas y tareas son de `juan@example.com`.
+- Las fechas de las métricas son de fines de noviembre de 2026; la racha efectiva se reinicia si pasa más de un día sin actividad.
 
 ---
 

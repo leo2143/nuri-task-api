@@ -1,19 +1,13 @@
 import { z } from 'zod';
 import mongoose from 'mongoose';
-import { ValidationHelpers } from '../../services/helpers/validationHelpers.js';
-import { canonicalTimeZone } from '../../services/helpers/dateTime.js';
+import { CloudinaryHelper } from '../../services/helpers/cloudinaryHelper.js';
 import {
   DUE_DATE_INVALID_MESSAGE,
   DUE_DATE_PAST_MESSAGE,
   isDueDateInPast,
 } from '../../services/helpers/dueDateRules.js';
 
-/**
- * Corre un schema Zod y lo adapta a { isValid, errors }.
- * @param {import('zod').ZodTypeAny} schema
- * @param {Object} data
- * @returns {{ isValid: boolean, errors: string[], data: Object|null }}
- */
+/** Une los errores de varias validaciones. */
 export function mergeValidations(...results) {
   const errors = results.flatMap(result => result.errors);
   return { isValid: errors.length === 0, errors };
@@ -37,6 +31,7 @@ export function toInclusiveDueDateTo(value) {
   return date;
 }
 
+/** Corre un schema Zod y lo adapta a { isValid, errors, data }; `data` es null si es inválido. */
 export function validateZod(schema, data) {
   const result = schema.safeParse(data);
   if (result.success) {
@@ -55,7 +50,7 @@ export const emailField = z
   .email('Email inválido');
 
 /**
- * Query string o boolean → boolean. No usar Boolean() ("false" sería true).
+ * Query string o boolean → boolean.
  */
 export function toQueryBoolean(value) {
   return value === true || value === 'true';
@@ -93,6 +88,13 @@ export const queryNumberField = z.union([
     .transform(value => Number(value)),
 ]);
 
+/** Trata null y '' como ausentes (undefined) antes de validar con `schema`. */
+export const absentAsUndefined = schema =>
+  z.preprocess(value => (value === null || value === '' ? undefined : value), schema);
+
+/** Boolean opcional desde boolean o "true"/"false"; ausente (undefined, null o '') queda undefined. */
+export const booleanLikeField = absentAsUndefined(queryBooleanField.transform(toQueryBoolean).optional());
+
 export const priorityField = z.enum(['low', 'medium', 'high'], {
   errorMap: () => ({ message: 'La prioridad debe ser una de: low, medium, high' }),
 });
@@ -123,54 +125,43 @@ export const optionalDescriptionField = z
   .max(100, 'La descripción no puede superar los 100 caracteres')
   .optional();
 
-/**
- * Fecha límite flotante (calendario, sin zona horaria): opcional, nullable y con formato de fecha válido.
- * No valida que sea futura; eso lo hacen los DTOs de creación o el servicio en los updates.
- */
+/** Fecha límite flotante (calendario, sin zona horaria): opcional, nullable y con formato de fecha válido. */
 export const optionalDueDateField = z
   .union([z.date(), z.string(), z.null()])
   .optional()
   .refine(value => !value || !Number.isNaN(new Date(value).getTime()), DUE_DATE_INVALID_MESSAGE);
 
-/**
- * Fecha límite flotante que no puede estar antes de "hoy". Solo para DTOs de creación.
- * @param {Object} [options]
- * @param {string} [options.todayYmd] - Hoy (YYYY-MM-DD) para el usuario; por defecto, hoy en la zona de producto
- * @param {string} [options.message]
- */
-export function dueDateNotPastField({ todayYmd, message = DUE_DATE_PAST_MESSAGE } = {}) {
-  return optionalDueDateField.refine(value => !isDueDateInPast(value, todayYmd), { message });
+/** Fecha límite flotante no anterior a "hoy" (ART, evaluado en cada validación). Solo para DTOs de creación. */
+export function dueDateNotPastField({ message = DUE_DATE_PAST_MESSAGE } = {}) {
+  return optionalDueDateField.refine(value => !isDueDateInPast(value), { message });
 }
 
-/**
- * Zona horaria IANA del dispositivo, LENIENTE: un valor inválido se descarta (queda `undefined`) y la request
- * sigue su curso, nunca falla por un dato de zona raro. Un valor válido sale en la forma que resuelve `Intl`
- * (por ejemplo `asia/kolkata` → la grafía de Kolkata de este runtime), que es la que se guarda.
- */
-export const timezoneField = z
-  .unknown()
-  .optional()
-  .transform(value => canonicalTimeZone(value) ?? undefined);
-
+/** String de URL no vacío; con `required` el vacío se informa como requerido. */
 export function imageUrlField(required = true, fieldName = 'La URL de la imagen') {
   return z
     .string({
       required_error: `${fieldName} es requerida y debe ser un string válido`,
       invalid_type_error: `${fieldName} debe ser un string válido`,
     })
-    .superRefine((value, ctx) => {
-      const error = ValidationHelpers.validateImageUrl(value, required, fieldName);
-      if (error) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: error });
-      }
-    });
+    .refine(
+      value => value.trim() !== '',
+      required ? `${fieldName} es requerida y debe ser un string válido` : `${fieldName} debe ser un string válido`
+    );
 }
 
+/** URL no vacía de entrega de Cloudinary de este proyecto. */
 export function cloudinaryImageUrlField(fieldName = 'La URL de la imagen') {
   return z.string().superRefine((value, ctx) => {
-    const error = ValidationHelpers.validateCloudinaryImageUrl(value, true, fieldName);
-    if (error) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: error });
+    if (value.trim() === '') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `${fieldName} es requerida y debe ser un string válido`,
+      });
+    } else if (!CloudinaryHelper.isCloudinaryDeliveryUrl(value)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `${fieldName} debe ser una URL de Cloudinary de este proyecto`,
+      });
     }
   });
 }

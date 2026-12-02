@@ -2,14 +2,14 @@ export const AUTH_COOKIE_NAME = 'nuri_auth';
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Cookie cross-site en Vercel/prod (app y API son sitios distintos).
+ * Cookie cross-site en Vercel/prod.
  */
 function isCrossSiteCookie() {
   return process.env.VERCEL === '1' || process.env.NODE_ENV === 'production';
 }
 
 /**
- * Opciones compartidas para set y clear (mismo path/sameSite/secure).
+ * Opciones compartidas para set y clear.
  */
 export function getAuthCookieOptions() {
   const crossSite = isCrossSiteCookie();

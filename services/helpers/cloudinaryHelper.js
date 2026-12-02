@@ -1,22 +1,7 @@
 import cloudinary from '../../config/cloudinary.js';
 
-/**
- * Helper para operaciones con Cloudinary
- */
 export class CloudinaryHelper {
-  /**
-   * Extrae el public_id de una URL de Cloudinary
-   * @param {string} cloudinaryUrl - URL completa de la imagen en Cloudinary
-   * @returns {string|null} - public_id extraído o null si no es válida
-   * @example
-   * // URL: https://res.cloudinary.com/dpyqoux1t/image/upload/v1234567890/folder/imagen.jpg
-   * // Retorna: folder/imagen
-   */
-  /**
-   * Comprueba que la URL sea de entrega de este cloud (http/https + res.cloudinary.com + CLOUDINARY_CLOUD_NAME).
-   * @param {string} imageUrl - URL a validar
-   * @returns {boolean}
-   */
+  /** true si es una URL http(s) de res.cloudinary.com bajo el cloud configurado en CLOUDINARY_CLOUD_NAME. */
   static isCloudinaryDeliveryUrl(imageUrl) {
     const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
     if (!cloudName || !imageUrl || typeof imageUrl !== 'string') {
@@ -37,13 +22,13 @@ export class CloudinaryHelper {
     }
   }
 
+  /** public_id de una URL de Cloudinary; null si no coincide. */
   static extractPublicId(cloudinaryUrl) {
     if (!cloudinaryUrl || typeof cloudinaryUrl !== 'string') {
       return null;
     }
 
     try {
-      // Extraer la parte después de /upload/ y antes de la extensión
       // Soporta URLs con o sin versión (v1234567890)
       const regex = /\/upload\/(?:v\d+\/)?(.+)\.\w+$/;
       const match = cloudinaryUrl.match(regex);
@@ -54,12 +39,15 @@ export class CloudinaryHelper {
     }
   }
 
-  /**
-   * Elimina una imagen de Cloudinary
-   * @param {string} imageUrl - URL completa de la imagen en Cloudinary
-   * @returns {Promise<{success: boolean, result?: object, error?: string}>}
-   */
+  /** Elimina una imagen de Cloudinary; si ya no existe cuenta como éxito. */
   static async deleteImage(imageUrl) {
+    if (!this.isCloudinaryDeliveryUrl(imageUrl)) {
+      return {
+        success: false,
+        error: 'La URL no es una imagen de Cloudinary de este proyecto',
+      };
+    }
+
     const publicId = this.extractPublicId(imageUrl);
 
     if (!publicId) {
@@ -72,7 +60,6 @@ export class CloudinaryHelper {
     try {
       const result = await cloudinary.uploader.destroy(publicId);
 
-      // result.result será 'ok' si se eliminó, 'not found' si no existe
       if (result.result === 'ok') {
         console.log('Imagen eliminada de Cloudinary:', publicId);
         return { success: true, result };
@@ -95,49 +82,6 @@ export class CloudinaryHelper {
         error: error.message || 'Error al eliminar imagen de Cloudinary',
       };
     }
-  }
-
-  /**
-   * Actualiza un campo de imagen y elimina la imagen antigua de Cloudinary
-   * Sigue el patrón: actualizar en MongoDB PRIMERO, eliminar de Cloudinary DESPUÉS
-   * @param {string} oldImageUrl - URL de la imagen antigua (puede ser null/undefined)
-   * @param {string} newImageUrl - Nueva URL de la imagen
-   * @param {Function} updateAndSaveFn - Función async que actualiza el campo y guarda el documento
-   * @returns {Promise<Object>} Documento actualizado
-   * @example
-   * // Actualizar foto de perfil (campo directo)
-   * const user = await User.findById(userId);
-   * const oldUrl = user.profileImageUrl;
-   * const updatedUser = await CloudinaryHelper.updateImageWithCleanup(
-   *   oldUrl,
-   *   newImageUrl,
-   *   async () => {
-   *     user.profileImageUrl = newImageUrl;
-   *     return await user.save();
-   *   }
-   * );
-   * @example
-   * // Actualizar imagen en subdocumento (moodboard)
-   * const oldUrl = image.imageUrl;
-   * const updatedMoodboard = await CloudinaryHelper.updateImageWithCleanup(
-   *   oldUrl,
-   *   newImageUrl,
-   *   async () => {
-   *     image.imageUrl = newImageUrl;
-   *     return await moodboard.save();
-   *   }
-   * );
-   */
-  static async updateImageWithCleanup(oldImageUrl, newImageUrl, updateAndSaveFn) {
-    // Guardar en MongoDB PRIMERO (usando la función proporcionada)
-    const updatedDocument = await updateAndSaveFn();
-
-    // Eliminar la imagen antigua de Cloudinary DESPUÉS (si existía y cambió)
-    if (oldImageUrl && oldImageUrl !== newImageUrl) {
-      await this.deleteImage(oldImageUrl);
-    }
-
-    return updatedDocument;
   }
 }
 

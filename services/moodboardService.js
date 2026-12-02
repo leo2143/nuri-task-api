@@ -3,7 +3,7 @@ import { NotFoundResponseModel, ErrorResponseModel, BadRequestResponseModel } fr
 import { SuccessResponseModel, CreatedResponseModel } from '../models/responseModel.js';
 import { CreateMoodboardDto, UpdateMoodboardDto, AddImageDto, UpdateImageDto } from '../models/dtos/moodboard/index.js';
 import { ErrorHandler } from './helpers/errorHandler.js';
-import { CloudinaryHelper } from './helpers/cloudinaryHelper.js';
+import { CloudinaryService } from './cloudinaryService.js';
 
 /**
  * Servicio para manejar la lógica de negocio del moodboard único del usuario
@@ -47,7 +47,6 @@ export class MoodboardService {
 
   /**
    * Crea el moodboard inicial para un usuario recién registrado
-   * Método interno, se llama automáticamente al registrar usuario
    * @param {string} userId - ID del usuario
    * @returns {Promise<CreatedResponseModel|ErrorResponseModel>}
    */
@@ -88,6 +87,15 @@ export class MoodboardService {
       }
 
       const cleanData = updateDto.toPlainObject();
+
+      const ownershipError = await CloudinaryService.ensureOwnedImages(
+        (cleanData.images || []).map(image => image.imageUrl),
+        userId
+      );
+      if (ownershipError) {
+        return ownershipError;
+      }
+
       const moodboard = await Moodboard.findOneAndUpdate({ userId }, cleanData, {
         new: true,
         runValidators: true,
@@ -125,6 +133,12 @@ export class MoodboardService {
       if (error) return error;
 
       const cleanImage = addImageDto.toPlainObject();
+
+      const ownershipError = await CloudinaryService.ensureOwnedImages([cleanImage.imageUrl], userId);
+      if (ownershipError) {
+        return ownershipError;
+      }
+
       const moodboard = await Moodboard.findOneAndUpdate(
         { userId },
         { $push: { images: cleanImage }, $set: { lastImageAddedAt: new Date() } },
@@ -145,7 +159,6 @@ export class MoodboardService {
    */
   static async removeImage(imageId, userId) {
     try {
-      // Buscar el moodboard y la imagen antes de eliminar
       const { moodboard: existingMoodboard, error } = await this._findMoodboardByUser(userId);
       if (error) return error;
 
@@ -154,10 +167,8 @@ export class MoodboardService {
         return new NotFoundResponseModel('Imagen no encontrada en el moodboard');
       }
 
-      // Guardar la URL antes de eliminar
       const imageUrl = imageToDelete.imageUrl;
 
-      // Eliminar de MongoDB PRIMERO
       const moodboard = await Moodboard.findOneAndUpdate(
         { userId },
         {
@@ -172,8 +183,8 @@ export class MoodboardService {
         return new NotFoundResponseModel('Moodboard no encontrado');
       }
 
-      // Eliminar de Cloudinary DESPUÉS (si falla, solo queda imagen huérfana)
-      await CloudinaryHelper.deleteImage(imageUrl);
+      // Si falla, solo queda una imagen huérfana
+      await CloudinaryService.deleteUnusedImage(imageUrl);
 
       return new SuccessResponseModel(moodboard, 'Imagen eliminada correctamente');
     } catch (error) {
@@ -211,7 +222,14 @@ export class MoodboardService {
       const oldImageUrl = cleanData.imageUrl !== undefined && cleanData.imageUrl !== image.imageUrl ? image.imageUrl : null;
       const newImageUrl = cleanData.imageUrl;
 
-      const updatedMoodboard = await CloudinaryHelper.updateImageWithCleanup(
+      if (oldImageUrl) {
+        const ownershipError = await CloudinaryService.ensureOwnedImages([newImageUrl], userId);
+        if (ownershipError) {
+          return ownershipError;
+        }
+      }
+
+      const updatedMoodboard = await CloudinaryService.updateImageWithCleanup(
         oldImageUrl,
         newImageUrl,
         async () => {
@@ -227,97 +245,4 @@ export class MoodboardService {
       return ErrorHandler.handleDatabaseError(error, 'actualizar imagen');
     }
   }
-
-  // =========================================================================
-  // COMENTADO: Funcionalidad de frases pendiente de definir
-  // =========================================================================
-
-  // /**
-  //  * Agrega una frase al moodboard del usuario
-  //  * @param {Object} phraseData - Datos de la frase a agregar
-  //  * @param {string} phraseData.phrase - Texto de la frase (requerido)
-  //  * @param {string} userId - ID del usuario autenticado
-  //  * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>}
-  //  */
-  // static async addPhrase(phraseData, userId) {
-  //   try {
-  //     const addPhraseDto = new AddPhraseDto(phraseData);
-  //     const validation = addPhraseDto.validate();
-
-  //     if (!validation.isValid) {
-  //       return new BadRequestResponseModel(validation.errors.join(', '));
-  //     }
-
-  //     const { moodboard, error } = await this._findMoodboardByUser(userId);
-  //     if (error) return error;
-
-  //     const cleanPhrase = addPhraseDto.toPlainObject();
-  //     moodboard.phrases.push(cleanPhrase);
-  //     const updatedMoodboard = await moodboard.save();
-
-  //     return new SuccessResponseModel(updatedMoodboard, 'Frase agregada correctamente');
-  //   } catch (error) {
-  //     return ErrorHandler.handleDatabaseError(error, 'agregar frase');
-  //   }
-  // }
-
-  // /**
-  //  * Elimina una frase del moodboard del usuario
-  //  * @param {string} phraseId - ID de la frase a eliminar
-  //  * @param {string} userId - ID del usuario autenticado
-  //  * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>}
-  //  */
-  // static async removePhrase(phraseId, userId) {
-  //   try {
-  //     const { moodboard, error } = await this._findMoodboardByUser(userId);
-  //     if (error) return error;
-
-  //     const phraseIndex = moodboard.phrases.findIndex(p => p._id.toString() === phraseId);
-  //     if (phraseIndex === -1) {
-  //       return new NotFoundResponseModel('Frase no encontrada en el moodboard');
-  //     }
-
-  //     moodboard.phrases.splice(phraseIndex, 1);
-  //     const updatedMoodboard = await moodboard.save();
-
-  //     return new SuccessResponseModel(updatedMoodboard, 'Frase eliminada correctamente');
-  //   } catch (error) {
-  //     return ErrorHandler.handleDatabaseError(error, 'eliminar frase');
-  //   }
-  // }
-
-  // /**
-  //  * Actualiza una frase del moodboard del usuario
-  //  * @param {string} phraseId - ID de la frase a actualizar
-  //  * @param {Object} phraseData - Nuevos datos de la frase
-  //  * @param {string} phraseData.phrase - Nuevo texto de la frase
-  //  * @param {string} userId - ID del usuario autenticado
-  //  * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>}
-  //  */
-  // static async updatePhrase(phraseId, phraseData, userId) {
-  //   try {
-  //     const updatePhraseDto = new UpdatePhraseDto(phraseData);
-  //     const validation = updatePhraseDto.validate();
-
-  //     if (!validation.isValid) {
-  //       return new BadRequestResponseModel(validation.errors.join(', '));
-  //     }
-
-  //     const { moodboard, error } = await this._findMoodboardByUser(userId);
-  //     if (error) return error;
-
-  //     const phraseToUpdate = moodboard.phrases.id(phraseId);
-  //     if (!phraseToUpdate) {
-  //       return new NotFoundResponseModel('Frase no encontrada en el moodboard');
-  //     }
-
-  //     const cleanPhrase = updatePhraseDto.toPlainObject();
-  //     phraseToUpdate.phrase = cleanPhrase.phrase;
-  //     const updatedMoodboard = await moodboard.save();
-
-  //     return new SuccessResponseModel(updatedMoodboard, 'Frase actualizada correctamente');
-  //   } catch (error) {
-  //     return ErrorHandler.handleDatabaseError(error, 'actualizar frase');
-  //   }
-  // }
 }

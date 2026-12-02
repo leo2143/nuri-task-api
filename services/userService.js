@@ -27,12 +27,9 @@ import {
   UserFilterDto,
 } from '../models/dtos/users/index.js';
 import { UpdateProfileImageDto } from '../models/dtos/users/UpdateProfileImageDto.js';
-import { UpdateTimezoneDto } from '../models/dtos/users/UpdateTimezoneDto.js';
 import { UserAchievementService } from './userAchievementService.js';
 import { hasPremiumAccess } from './helpers/premiumAccess.js';
-import { syncUserTimezone, syncUserTimezoneBestEffort } from './helpers/userTimezoneSync.js';
-import { DEFAULT_TIMEZONE } from './helpers/dateTime.js';
-import { CloudinaryHelper } from './helpers/cloudinaryHelper.js';
+import { CloudinaryService } from './cloudinaryService.js';
 import { deleteUserOwnedDocuments } from './helpers/userOwnedDocuments.js';
 import { MercadoPagoService } from './mercadoPagoService.js';
 
@@ -87,10 +84,10 @@ export class UserService {
 
   /**
    * Obtiene todos los usuarios con filtros opcionales
-   * @param {Object} [filters={}] - Filtros de búsqueda (search, isAdmin, isSubscribed, createdFrom, createdTo, sortBy, sortOrder)
+   * @param {Object} [filters={}] - Filtros de búsqueda (search, isAdmin, isSubscribed, createdFrom, createdTo, sortBy,
+   * sortOrder)
    * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>}
    * Devuelve solo información mínima (id, name, email, profileImageUrl, subscription)
-   * Para información completa, usar getUserById
    */
   static async getAllUsers(filters = {}) {
     try {
@@ -150,7 +147,7 @@ export class UserService {
   static async getProfile(userId) {
     try {
       const user = await User.findById(userId).select(
-        'name email subscription profileImageUrl googleId emailVerified isAdmin onboardingCompleted timezone'
+        'name email subscription profileImageUrl googleId emailVerified isAdmin onboardingCompleted'
       );
       
       if (!user) {
@@ -183,7 +180,6 @@ export class UserService {
         return new BadRequestResponseModel(validation.errors.join(', '));
       }
 
-      // Buscar el usuario y guardar la URL antigua
       const user = await User.findById(userId);
       if (!user) {
         return new NotFoundResponseModel('Usuario no encontrado');
@@ -192,8 +188,13 @@ export class UserService {
       const oldImageUrl = user.profileImageUrl;
       const cleanData = updateDto.toPlainObject();
 
-      // Actualizar en MongoDB PRIMERO y eliminar de Cloudinary DESPUÉS
-      const updatedUser = await CloudinaryHelper.updateImageWithCleanup(
+      const ownershipError = await CloudinaryService.ensureOwnedImages([cleanData.profileImageUrl], userId);
+      if (ownershipError) {
+        return ownershipError;
+      }
+
+      // Primero MongoDB, después Cloudinary
+      const updatedUser = await CloudinaryService.updateImageWithCleanup(
         oldImageUrl,
         cleanData.profileImageUrl,
         async () => {
@@ -202,10 +203,7 @@ export class UserService {
         }
       );
 
-      const userResponse = updatedUser.toObject();
-      delete userResponse.password;
-      delete userResponse.resetPasswordToken;
-      delete userResponse.resetPasswordExpires;
+      const userResponse = UserServiceHelpers.sanitizeUser(updatedUser);
 
       return new SuccessResponseModel(userResponse, 'Foto de perfil actualizada correctamente');
     } catch (error) {
@@ -220,7 +218,6 @@ export class UserService {
    */
   static async deleteProfileImage(userId) {
     try {
-      // Buscar el usuario y guardar la URL antigua
       const user = await User.findById(userId);
       if (!user) {
         return new NotFoundResponseModel('Usuario no encontrado');
@@ -228,22 +225,17 @@ export class UserService {
 
       const oldImageUrl = user.profileImageUrl;
 
-      // Si no hay imagen, no hay nada que eliminar
       if (!oldImageUrl) {
         return new BadRequestResponseModel('El usuario no tiene foto de perfil para eliminar');
       }
 
-      // Eliminar de MongoDB PRIMERO (establecer a null)
+      // Primero MongoDB, después Cloudinary
       user.profileImageUrl = null;
       const updatedUser = await user.save();
 
-      // Eliminar de Cloudinary DESPUÉS
-      await CloudinaryHelper.deleteImage(oldImageUrl);
+      await CloudinaryService.deleteUnusedImage(oldImageUrl);
 
-      const userResponse = updatedUser.toObject();
-      delete userResponse.password;
-      delete userResponse.resetPasswordToken;
-      delete userResponse.resetPasswordExpires;
+      const userResponse = UserServiceHelpers.sanitizeUser(updatedUser);
 
       return new SuccessResponseModel(userResponse, 'Foto de perfil eliminada correctamente');
     } catch (error) {
@@ -455,8 +447,6 @@ export class UserService {
       Object.assign(user, cleanData);
       await user.save();
 
-      // El toggle de suscripción activa Premium igual que el webhook: mismo resumen, mismo reclamo. Ningún endpoint
-      // cambia `isAdmin` de un usuario existente (solo se fija al crearlo, sin logros), así que no hay otro disparo
       if (isSubscriptionToggled && hasPremiumAccess(user)) {
         await UserAchievementService.notifyEarnedPremiumAchievements(user._id);
       }
@@ -497,11 +487,10 @@ export class UserService {
    * Autentica un usuario y genera un token JWT
    * @param {string} email
    * @param {string} password
-   * @param {string} [timezone] - Zona del dispositivo; opcional y leniente (inválida => se ignora)
    */
-  static async loginUser(email, password, timezone) {
+  static async loginUser(email, password) {
     try {
-      const loginDto = new LoginUserDto({ email, password, timezone });
+      const loginDto = new LoginUserDto({ email, password });
 
       const validation = loginDto.validate();
       if (!validation.isValid) {
@@ -513,31 +502,21 @@ export class UserService {
 
       if (!user) {
         await UserServiceHelpers.verifyDummyPassword(cleanData.password);
-        return new ErrorResponseModel('Credenciales inválidas');
+        return new BadRequestResponseModel('Credenciales inválidas');
       }
 
       if (!user.password) {
-        return new ErrorResponseModel('Esta cuenta usa Google para iniciar sesión. Iniciá con Google y después podés agregar una contraseña desde tu perfil');
+        return new BadRequestResponseModel('Esta cuenta usa Google para iniciar sesión. Iniciá con Google y después podés agregar una contraseña desde tu perfil');
       }
 
       const isPasswordValid = await UserServiceHelpers.verifyPassword(cleanData.password, user.password);
       if (!isPasswordValid) {
-        return new ErrorResponseModel('Credenciales inválidas');
+        return new BadRequestResponseModel('Credenciales inválidas');
       }
-
-      await syncUserTimezoneBestEffort(user, cleanData.timezone);
 
       const payload = UserServiceHelpers.createJWTPayload(user);
       const token = UserServiceHelpers.generateJWT(payload);
-      const userResponse = user.toObject();
-      userResponse.hasPassword = !!userResponse.password;
-      delete userResponse.password;
-      delete userResponse.resetPasswordToken;
-      delete userResponse.resetPasswordExpires;
-      delete userResponse.emailVerificationToken;
-      delete userResponse.emailVerificationExpires;
-      delete userResponse.subscription.endDate;
-      delete userResponse.subscription.startDate;
+      const userResponse = UserServiceHelpers.sanitizeAuthUser(user);
 
       return new SuccessResponseModel(
         {
@@ -575,7 +554,7 @@ export class UserService {
 
       const isPasswordValid = await UserServiceHelpers.verifyPassword(oldPassword, user.password);
       if (!isPasswordValid) {
-        return new ErrorResponseModel('Contraseña actual inválida');
+        return new BadRequestResponseModel('Contraseña actual inválida');
       }
 
       const hashedPassword = await UserServiceHelpers.hashPassword(newPassword);
@@ -645,7 +624,7 @@ export class UserService {
       const user = await this._findUserByValidToken(hashedToken);
 
       if (!user) {
-        return new ErrorResponseModel('Token inválido o expirado');
+        return new BadRequestResponseModel('Token inválido o expirado');
       }
 
       return new SuccessResponseModel(
@@ -679,7 +658,7 @@ export class UserService {
       const user = await this._findUserByValidToken(hashedToken);
 
       if (!user) {
-        return new ErrorResponseModel('Token inválido o expirado');
+        return new BadRequestResponseModel('Token inválido o expirado');
       }
 
       const hashedPassword = await UserServiceHelpers.hashPassword(cleanData.newPassword);
@@ -779,39 +758,6 @@ export class UserService {
     });
   }
 
-  /**
-   * Sincroniza la zona horaria del usuario autenticado con la del dispositivo.
-   * Una zona inválida se descarta sin error; si ambas tienen la misma clave canónica no se escribe nada.
-   * @param {string} userId
-   * @param {Object} body - { timezone }
-   * @returns {Promise<SuccessResponseModel|BadRequestResponseModel|NotFoundResponseModel|ErrorResponseModel>}
-   *   data: { timezone, updated }
-   */
-  static async updateTimezone(userId, body) {
-    try {
-      const timezoneDto = new UpdateTimezoneDto(body || {});
-      const validation = timezoneDto.validate();
-      if (!validation.isValid) {
-        return new BadRequestResponseModel(validation.errors.join(', '));
-      }
-
-      const user = await User.findById(userId).select('timezone');
-      if (!user) {
-        return new NotFoundResponseModel('Usuario no encontrado');
-      }
-
-      const updated = await syncUserTimezone(user, timezoneDto.toPlainObject().timezone);
-
-      return new SuccessResponseModel(
-        { timezone: user.timezone ?? DEFAULT_TIMEZONE, updated },
-        updated ? 'Zona horaria actualizada' : 'La zona horaria no cambió'
-      );
-    } catch (error) {
-      console.error(chalk.red('Error al actualizar la zona horaria:', error));
-      return new ErrorResponseModel('Error al actualizar la zona horaria');
-    }
-  }
-
   static async completeOnboarding(userId) {
     try {
       const user = await User.findById(userId);
@@ -832,9 +778,8 @@ export class UserService {
   /**
    * Verifica el email del usuario mediante token
    * @param {string} token
-   * @param {string} [timezone] - Zona del dispositivo; opcional y leniente (inválida => se ignora)
    */
-  static async verifyEmail(token, timezone) {
+  static async verifyEmail(token) {
     try {
       const tokenDto = new TokenDto({ token });
       const validation = tokenDto.validate();
@@ -857,18 +802,10 @@ export class UserService {
       user.emailVerificationExpires = null;
       await user.save();
 
-      await syncUserTimezoneBestEffort(user, new UpdateTimezoneDto({ timezone }).toPlainObject().timezone);
-
       const payload = UserServiceHelpers.createJWTPayload(user);
       const authToken = UserServiceHelpers.generateJWT(payload);
 
-      const userResponse = user.toObject();
-      userResponse.hasPassword = !!userResponse.password;
-      delete userResponse.password;
-      delete userResponse.resetPasswordToken;
-      delete userResponse.resetPasswordExpires;
-      delete userResponse.emailVerificationToken;
-      delete userResponse.emailVerificationExpires;
+      const userResponse = UserServiceHelpers.sanitizeAuthUser(user);
 
       console.log(chalk.green('✓ Email verificado para:', user.email));
       return new SuccessResponseModel({ token: authToken, user: userResponse }, 'Email verificado correctamente');

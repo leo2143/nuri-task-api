@@ -19,8 +19,7 @@ import { UserAchievementService } from './userAchievementService.js';
 import mongoose from 'mongoose';
 
 /**
- * Forma comparable de `conditions`: dos objetos con el mismo significado dan el mismo texto
- * (sin `sameWindow` equivale a `sameWindow: false`).
+ * Serializa `conditions` en forma canónica para compararlas (sin `sameWindow` equivale a `sameWindow: false`).
  * @param {Object|null|undefined} conditions
  * @returns {string}
  */
@@ -33,7 +32,7 @@ function toComparableConditions(conditions) {
 }
 
 /**
- * Un cambio de evento o de condiciones cambia QUÉ cuenta como progreso: el progreso en curso deja de ser válido.
+ * Indica si un cambio de evento o de condiciones invalida el progreso en curso.
  * @param {Object} existing - Logro guardado
  * @param {Object} cleanData - Cambios validados
  * @returns {boolean}
@@ -46,22 +45,12 @@ function changesProgressMeaning(existing, cleanData) {
   return triggerChanged || conditionsChanged;
 }
 
-// La transacción de la edición debe caber en el PUT (`maxDuration = 60` s): no se abren intentos nuevos pasados 40 s
-// desde que empezó el PUT, y el commit tiene como máximo 10 s
+// Tope para abrir intentos de transacción desde que empezó el PUT (maxDuration de 60 s)
 const TRANSACTION_ATTEMPT_DEADLINE_MS = 40_000;
 const TRANSACTION_COMMIT_MAX_TIME_MS = 10_000;
 
-/** La edición agotó su presupuesto de tiempo antes de abrir un intento de transacción: se puede reintentar. */
+/** La edición agotó su presupuesto de tiempo antes de abrir un intento de transacción. */
 class EditBudgetExceededError extends Error {}
-
-/**
- * Indica si el error de Mongo es "este servidor no admite transacciones" (mongod suelto, sin replica set).
- * @param {Error} error
- * @returns {boolean}
- */
-function isTransactionsUnsupportedError(error) {
-  return error?.codeName === 'IllegalOperation' && /replica set|mongos|transaction numbers/i.test(error.message ?? '');
-}
 
 /**
  * Servicio para gestionar plantillas globales de logros (solo administradores)
@@ -70,7 +59,8 @@ export class AchievementService {
   /**
    * Obtiene todas las plantillas de logros con filtros opcionales
    * @param {Object} [filters={}] - Filtros de búsqueda (type, isActive, search, sortBy, sortOrder)
-   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con la lista de plantillas o error
+   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con la lista de
+   * plantillas o error
    */
   static async getAllAchievements(filters = {}) {
     try {
@@ -102,7 +92,7 @@ export class AchievementService {
   }
 
   /**
-   * Obtiene lo que el formulario de administración puede elegir: eventos disparadores y las condiciones de cada uno
+   * Obtiene el catálogo de eventos disparadores y las condiciones permitidas por cada uno
    * @returns {SuccessResponseModel} Respuesta con `{ triggers: [{ triggerEvent, allowedConditions }], types }`
    */
   static getAchievementCatalog() {
@@ -110,8 +100,7 @@ export class AchievementService {
   }
 
   /**
-   * Cuenta los usuarios con progreso sin completar en un logro: a ellos les afecta (se les reinicia el progreso)
-   * un cambio de evento o de condiciones. El formulario de administración lo muestra antes de guardar.
+   * Cuenta los usuarios con progreso sin completar en un logro
    * @param {string} achievementId - ID del logro
    * @returns {Promise<SuccessResponseModel|BadRequestResponseModel|NotFoundResponseModel|ErrorResponseModel>}
    *   Respuesta con `{ inProgressCount }`
@@ -138,7 +127,8 @@ export class AchievementService {
   /**
    * Obtiene una plantilla de logro por ID
    * @param {string} achievementId - ID del logro
-   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con la plantilla o error
+   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con la plantilla o
+   * error
    */
   static async getAchievementById(achievementId) {
     try {
@@ -185,8 +175,8 @@ export class AchievementService {
    * @param {string} achievementId - ID del logro
    * @param {Object} updateData - Datos a actualizar
    * @returns {Promise<SuccessResponseModel|BadRequestResponseModel|NotFoundResponseModel|ConflictResponseModel|ErrorResponseModel>}
-   *   Respuesta con la plantilla actualizada y `meta.pendingCompletions` (usuarios que alcanzaron el nuevo objetivo y
-   *   todavía no se completaron; 0 si no hubo cambio de objetivo; null si no se pudo contar), o error.
+   *   Respuesta con la plantilla actualizada y `meta.pendingCompletions` (0 si no hubo cambio de objetivo; null si no se
+   *   pudo contar), o error.
    *   409 si otra edición modificó el logro mientras tanto
    */
   static async updateAchievement(achievementId, updateData) {
@@ -210,7 +200,7 @@ export class AchievementService {
 
       const cleanData = updateDto.toPlainObject();
 
-      // Las condiciones deben ser válidas para el evento resultante, aunque el cambio traiga solo una de las dos cosas
+      // Las condiciones deben ser válidas para el evento resultante
       const resultingTrigger = cleanData.triggerEvent ?? existing.triggerEvent;
       const resultingConditions = cleanData.conditions ?? existing.conditions;
       const disallowedKeys = getDisallowedConditionKeys(resultingTrigger, resultingConditions);
@@ -218,8 +208,8 @@ export class AchievementService {
         return new BadRequestResponseModel(buildDisallowedConditionsMessage(resultingTrigger, disallowedKeys));
       }
 
-      // Si la edición cambia el significado del progreso, guardado y reinicio van en UNA transacción (o quedan ambos o
-      // ninguno); si no, es un único guardado con guarda optimista. Ver #saveAndResetProgress para la carrera aceptada.
+      // Si cambia el significado del progreso, guardado y reinicio van en UNA transacción; si no, un único guardado con
+      // guarda optimista
       const outcome = await this.#saveAndResetProgress(achievementId, existing, cleanData, startedAt);
       if (outcome.conflict) {
         return outcome.stillExists
@@ -240,29 +230,11 @@ export class AchievementService {
   }
 
   /**
-   * Guarda la definición y aplica la política de edición sobre el progreso de los usuarios:
-   * - un logro completado NUNCA se revoca
-   * - si cambian el evento o las condiciones, el progreso en curso se reinicia (ya no mide lo mismo)
-   * - si solo cambia el targetCount, el progreso se conserva (la finalización va aparte, después del guardado y solo
-   *   cuando NO cambió el evento ni las condiciones, o sea en el camino sin transacción)
-   * - editar título, descripción, recompensa, imagen o isActive no toca el progreso
-   * Solo cuando cambia el significado del progreso se abre una transacción (requiere replica set; Atlas lo es): el
-   * guardado de la definición y el reinicio de las filas sin completar quedan ambos o ninguno. Cualquier otra edición es
-   * un único guardado con la misma guarda, sin transacción.
-   * Lo que la transacción NO garantiza: `processEvent` lee la definición y evalúa las condiciones ANTES de ella y escribe
-   * el progreso fuera de toda sesión, así que un evento evaluado con la definición vieja puede sumar progreso a una fila
-   * justo después del reinicio (carrera aceptada: ese avance se cuenta con las reglas viejas). Los conflictos de escritura
-   * solo ordenan las escrituras; no hacen que el evento se reevalúe.
-   * Cota de tiempo: el PUT tiene `maxDuration = 60` s. `withTransaction` reintenta errores transitorios hasta 120 s, así que
-   * el callback no abre intentos pasados 40 s desde `startedAt` (lanza un error que no es de Mongo y corta los reintentos;
-   * la API responde 503 con un mensaje para reintentar) y el commit tiene `maxCommitTimeMS` de 10 s. Esa cota solo
-   * limita el INICIO de cada intento: un `updateMany` largo o los reintentos del commit del driver no quedan acotados
-   * por ella. Esta fase no comparte presupuesto con `completeReachedTarget`: ese solo
-   * corre cuando NO hubo reinicio, es decir, cuando no hubo transacción.
-   * Si el servidor no admite transacciones se registra un error y se relanza (no hay alternativa sin transacción).
-   * Guardado optimista: solo gana quien edita sobre la versión que leyó (`updatedAt`). Los logros importados o migrados
-   * pueden no tener `updatedAt`: en ese caso la guarda exige que siga sin existir. Si la guarda no coincide no se
-   * escribe nada.
+   * Guarda la definición y aplica la política de edición sobre el progreso de los usuarios.
+   * Un logro completado nunca se revoca; si cambian el evento o las condiciones el progreso en curso se reinicia (en
+   * una transacción: ambos o ninguno).
+   * Guarda optimista sobre `updatedAt`.
+   * La transacción no abre intentos pasados 40 s desde `startedAt` (maxDuration de 60 s).
    * @param {string} achievementId - ID del logro
    * @param {Object} existing - Logro antes del cambio
    * @param {Object} cleanData - Cambios validados
@@ -277,7 +249,7 @@ export class AchievementService {
     const session = await mongoose.startSession();
     try {
       let outcome;
-      // withTransaction puede repetir el callback ante errores transitorios: el resultado se recalcula en cada intento
+      // withTransaction puede repetir el callback: el resultado se recalcula en cada intento
       await session.withTransaction(
         async () => {
           if (Date.now() - startedAt > TRANSACTION_ATTEMPT_DEADLINE_MS) {
@@ -296,14 +268,6 @@ export class AchievementService {
         { maxCommitTimeMS: TRANSACTION_COMMIT_MAX_TIME_MS }
       );
       return outcome;
-    } catch (error) {
-      if (isTransactionsUnsupportedError(error)) {
-        console.error(
-          'La edición de logros que cambia el evento o las condiciones requiere una base con replica set (transacciones): el servidor actual no las admite.',
-          error
-        );
-      }
-      throw error;
     } finally {
       await session.endSession();
     }
@@ -334,9 +298,7 @@ export class AchievementService {
   }
 
   /**
-   * Si solo cambió el targetCount, completa a quien ya alcanzó el nuevo objetivo. Corre con la definición ya guardada
-   * porque lee el objetivo vigente de la base. Es por tandas con presupuesto de tiempo: lo que no alcanza queda pendiente
-   * y se completa con el próximo evento del usuario.
+   * Si solo cambió el targetCount, completa a quien ya alcanzó el nuevo objetivo.
    * @param {Object} existing - Logro antes del cambio
    * @param {Object} cleanData - Cambios aplicados
    * @param {number} startedAt - Instante (ms) en que empezó el PUT, para el presupuesto de tiempo
@@ -353,7 +315,8 @@ export class AchievementService {
   /**
    * Elimina una plantilla de logro (solo administradores)
    * @param {string} achievementId - ID del logro
-   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con confirmación de eliminación o error
+   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con confirmación de
+   * eliminación o error
    */
   static async deleteAchievement(achievementId) {
     try {
@@ -373,7 +336,8 @@ export class AchievementService {
    * Obtiene plantillas de logros por tipo
    * @param {string} type - Tipo de logro (task/goal/metric/streak)
    * @param {Object} pagination - Opciones de paginación
-   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con las plantillas filtradas o error
+   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con las plantillas
+   * filtradas o error
    */
   static async getAchievementsByType(type, pagination = {}) {
     try {
