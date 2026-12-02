@@ -497,16 +497,16 @@ export class UserService {
 
       if (!user) {
         await UserServiceHelpers.verifyDummyPassword(cleanData.password);
-        return new ErrorResponseModel('Credenciales inválidas');
+        return new BadRequestResponseModel('Credenciales inválidas');
       }
 
       if (!user.password) {
-        return new ErrorResponseModel('Esta cuenta usa Google para iniciar sesión. Iniciá con Google y después podés agregar una contraseña desde tu perfil');
+        return new BadRequestResponseModel('Esta cuenta usa Google para iniciar sesión. Iniciá con Google y después podés agregar una contraseña desde tu perfil');
       }
 
       const isPasswordValid = await UserServiceHelpers.verifyPassword(cleanData.password, user.password);
       if (!isPasswordValid) {
-        return new ErrorResponseModel('Credenciales inválidas');
+        return new BadRequestResponseModel('Credenciales inválidas');
       }
 
       const payload = UserServiceHelpers.createJWTPayload(user);
@@ -549,7 +549,7 @@ export class UserService {
 
       const isPasswordValid = await UserServiceHelpers.verifyPassword(oldPassword, user.password);
       if (!isPasswordValid) {
-        return new ErrorResponseModel('Contraseña actual inválida');
+        return new BadRequestResponseModel('Contraseña actual inválida');
       }
 
       const hashedPassword = await UserServiceHelpers.hashPassword(newPassword);
@@ -619,7 +619,7 @@ export class UserService {
       const user = await this._findUserByValidToken(hashedToken);
 
       if (!user) {
-        return new ErrorResponseModel('Token inválido o expirado');
+        return new BadRequestResponseModel('Token inválido o expirado');
       }
 
       return new SuccessResponseModel(
@@ -653,7 +653,7 @@ export class UserService {
       const user = await this._findUserByValidToken(hashedToken);
 
       if (!user) {
-        return new ErrorResponseModel('Token inválido o expirado');
+        return new BadRequestResponseModel('Token inválido o expirado');
       }
 
       const hashedPassword = await UserServiceHelpers.hashPassword(cleanData.newPassword);
