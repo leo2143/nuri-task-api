@@ -479,7 +479,8 @@ El servicio hace `new TodoFilterDto(filters)` → `validate()` → si falla, `Ba
 | `titleField` / `optionalTitleField` | 3–50 chars |
 | `optionalDueDateField` | Fecha límite flotante opcional/nullable, solo valida el formato |
 | `dueDateNotPastField({ todayYmd })` | Lo anterior + no fechas en el pasado (día calendario). Solo DTOs de creación |
-| `imageUrlField` / `cloudinaryImageUrlField` | Delegados a `ValidationHelpers` |
+| `booleanLikeField` / `numberLikeField` | Boolean/number desde boolean, number o string; null y `''` quedan ausentes |
+| `imageUrlField` / `cloudinaryImageUrlField` | URL de imagen no vacía / de entrega de Cloudinary de este proyecto |
 | `validateZod` / `mergeValidations` | Adaptador y unión de errores |
 | `paginationSchema` | cursor + limit 1–100 |
 

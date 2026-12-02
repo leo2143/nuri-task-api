@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import mongoose from 'mongoose';
-import { ValidationHelpers } from '../../services/helpers/validationHelpers.js';
+import { CloudinaryHelper } from '../../services/helpers/cloudinaryHelper.js';
 import {
   DUE_DATE_INVALID_MESSAGE,
   DUE_DATE_PAST_MESSAGE,
@@ -88,6 +88,13 @@ export const queryNumberField = z.union([
     .transform(value => Number(value)),
 ]);
 
+/** Trata null y '' como ausentes (undefined) antes de validar con `schema`. */
+export const absentAsUndefined = schema =>
+  z.preprocess(value => (value === null || value === '' ? undefined : value), schema);
+
+/** Boolean opcional desde boolean o "true"/"false"; ausente (undefined, null o '') queda undefined. */
+export const booleanLikeField = absentAsUndefined(queryBooleanField.transform(toQueryBoolean).optional());
+
 export const priorityField = z.enum(['low', 'medium', 'high'], {
   errorMap: () => ({ message: 'La prioridad debe ser una de: low, medium, high' }),
 });
@@ -129,25 +136,32 @@ export function dueDateNotPastField({ message = DUE_DATE_PAST_MESSAGE } = {}) {
   return optionalDueDateField.refine(value => !isDueDateInPast(value), { message });
 }
 
+/** String de URL no vacío; con `required` el vacío se informa como requerido. */
 export function imageUrlField(required = true, fieldName = 'La URL de la imagen') {
   return z
     .string({
       required_error: `${fieldName} es requerida y debe ser un string válido`,
       invalid_type_error: `${fieldName} debe ser un string válido`,
     })
-    .superRefine((value, ctx) => {
-      const error = ValidationHelpers.validateImageUrl(value, required, fieldName);
-      if (error) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: error });
-      }
-    });
+    .refine(
+      value => value.trim() !== '',
+      required ? `${fieldName} es requerida y debe ser un string válido` : `${fieldName} debe ser un string válido`
+    );
 }
 
+/** URL no vacía de entrega de Cloudinary de este proyecto. */
 export function cloudinaryImageUrlField(fieldName = 'La URL de la imagen') {
   return z.string().superRefine((value, ctx) => {
-    const error = ValidationHelpers.validateCloudinaryImageUrl(value, true, fieldName);
-    if (error) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: error });
+    if (value.trim() === '') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `${fieldName} es requerida y debe ser un string válido`,
+      });
+    } else if (!CloudinaryHelper.isCloudinaryDeliveryUrl(value)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `${fieldName} debe ser una URL de Cloudinary de este proyecto`,
+      });
     }
   });
 }

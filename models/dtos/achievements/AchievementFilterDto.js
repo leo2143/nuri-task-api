@@ -1,8 +1,7 @@
 import { z } from 'zod';
 import { PaginationDto } from '../paginationDto.js';
 import { ACHIEVEMENT_TYPES } from '../../achievementCatalog.js';
-import { ValidationHelpers } from '../../../services/helpers/validationHelpers.js';
-import { mergeValidations, queryBooleanField, sortOrderField, validateZod } from '../zodHelpers.js';
+import { booleanLikeField, mergeValidations, sortOrderField, validateZod } from '../zodHelpers.js';
 
 /**
  * DTO para filtrar plantillas de logros
@@ -23,7 +22,7 @@ export class AchievementFilterDto extends PaginationDto {
   constructor(filters = {}) {
     super(filters);
     this.type = filters.type;
-    this.isActive = ValidationHelpers.parseBoolean(filters.isActive);
+    this.isActive = filters.isActive;
     this.search = filters.search;
     this.sortOrder = filters.sortOrder || 'desc';
   }
@@ -38,21 +37,22 @@ export class AchievementFilterDto extends PaginationDto {
         errorMap: () => ({ message: `El tipo debe ser uno de: ${ACHIEVEMENT_TYPES.join(', ')}` }),
       })
       .optional(),
-    isActive: queryBooleanField.optional(),
+    isActive: booleanLikeField,
     search: z.string().optional(),
     sortOrder: sortOrderField.optional(),
   });
 
   validate() {
-    return mergeValidations(
-      super.validate(),
-      validateZod(AchievementFilterDto.schema, {
-        type: this.type || undefined,
-        isActive: this.isActive === null ? 'invalid' : this.isActive,
-        search: this.search,
-        sortOrder: this.sortOrder,
-      })
-    );
+    const result = validateZod(AchievementFilterDto.schema, {
+      type: this.type || undefined,
+      isActive: this.isActive,
+      search: this.search,
+      sortOrder: this.sortOrder,
+    });
+    if (result.isValid) {
+      this.isActive = result.data.isActive;
+    }
+    return mergeValidations(super.validate(), result);
   }
 
   /**
@@ -66,7 +66,7 @@ export class AchievementFilterDto extends PaginationDto {
       query.type = this.type;
     }
 
-    if (this.isActive !== undefined && this.isActive !== null) {
+    if (typeof this.isActive === 'boolean') {
       query.isActive = this.isActive;
     }
 

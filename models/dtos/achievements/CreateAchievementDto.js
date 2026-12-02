@@ -1,7 +1,13 @@
 import { z } from 'zod';
-import { ValidationHelpers } from '../../../services/helpers/validationHelpers.js';
 import { ACHIEVEMENT_TRIGGER_EVENTS, ACHIEVEMENT_TYPES } from '../../achievementCatalog.js';
-import { imageUrlField, queryBooleanField, queryNumberField, titleField, validateZod } from '../zodHelpers.js';
+import {
+  absentAsUndefined,
+  booleanLikeField,
+  imageUrlField,
+  queryNumberField,
+  titleField,
+  validateZod,
+} from '../zodHelpers.js';
 import { achievementConditionsSchema, refineConditionsForTrigger } from './achievementConditionsSchema.js';
 
 export const rewardField = z
@@ -20,9 +26,8 @@ export class CreateAchievementDto {
         .string({ required_error: 'La descripción es requerida y debe ser un string válido' })
         .trim()
         .min(1, 'La descripción es requerida y debe ser un string válido'),
-      targetCount: queryNumberField.refine(
-        value => value >= 1,
-        'El targetCount es requerido y debe ser un número mayor a 0'
+      targetCount: absentAsUndefined(
+        queryNumberField.refine(value => value >= 1, 'El targetCount es requerido y debe ser un número mayor a 0')
       ),
       type: z.enum(ACHIEVEMENT_TYPES, {
         errorMap: () => ({ message: `El tipo debe ser uno de: ${ACHIEVEMENT_TYPES.join(', ')}` }),
@@ -36,25 +41,26 @@ export class CreateAchievementDto {
       tier: z
         .enum(['basic', 'premium'], { errorMap: () => ({ message: 'El tier debe ser uno de: basic, premium' }) })
         .optional(),
-      isActive: queryBooleanField.optional(),
+      isActive: booleanLikeField,
     })
   );
 
   constructor(data) {
     this.title = data.title;
     this.description = data.description;
-    this.targetCount = ValidationHelpers.parseNumber(data.targetCount);
+    this.targetCount = data.targetCount;
     this.type = data.type;
     this.triggerEvent = data.triggerEvent;
     this.conditions = data.conditions;
     this.reward = data.reward;
     this.tier = data.tier || 'basic';
     this.imageUrl = data.imageUrl;
-    this.isActive = data.isActive === undefined ? true : ValidationHelpers.parseBoolean(data.isActive);
+    this.isActive = data.isActive === undefined ? true : data.isActive;
   }
 
+  /** Valida y, si es válido, deja `targetCount` e `isActive` ya convertidos a number y boolean. */
   validate() {
-    return validateZod(this.constructor.schema, {
+    const result = validateZod(this.constructor.schema, {
       title: this.title,
       description: this.description,
       targetCount: this.targetCount,
@@ -64,8 +70,13 @@ export class CreateAchievementDto {
       reward: this.reward,
       imageUrl: this.imageUrl,
       tier: this.tier,
-      isActive: this.isActive === null ? 'invalid' : this.isActive,
+      isActive: this.isActive,
     });
+    if (result.isValid) {
+      this.targetCount = result.data.targetCount;
+      this.isActive = result.data.isActive;
+    }
+    return result;
   }
 
   toPlainObject() {
