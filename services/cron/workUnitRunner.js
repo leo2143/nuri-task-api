@@ -22,7 +22,7 @@ const DUPLICATE_KEY_ERROR_CODE = 11000;
  * Con ledger (`useLedger`) la unidad se reclama de forma atómica y solo una invocación la procesa; sin ledger (corridas
  * manuales) no se reclama ni se escribe nada.
  * Carrera conocida: una corrida manual y un tick pueden procesar la misma unidad; la dedup por usuario, tipo y día
- * local evita duplicados (el push es at-least-once).
+ * ART evita duplicados (el push es at-least-once).
  * Si falla o se corta por el `deadline` queda `failed` y se retoma desde el cursor guardado al terminar cada lote.
  * @param {WorkUnit} unit
  * @param {Object} [options]
