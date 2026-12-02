@@ -2,7 +2,7 @@ import { ScheduledNotificationService } from '../../services/scheduledNotificati
 import { NotificationService } from '../../services/notificationService.js';
 
 /**
- * Registro de jobs programados. Una sola fuente para el dispatcher, las corridas manuales y las demos.
+ * Registro de jobs programados. Una sola fuente para el dispatcher y las corridas manuales.
  *
  * - `hour`: hora (0-23) de la zona del producto (ART) en que corre el job, una vez por día.
  * - `global`: el job no recorre usuarios; `run` se ejecuta una sola vez.

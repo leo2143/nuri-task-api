@@ -11,7 +11,6 @@ import { setupNotificationRoutes } from '../controllers/notifications/routes.js'
 import { setupSubscriptionRoutes } from '../controllers/subscription/routes.js';
 import { setupWebhookRoutes } from '../controllers/webhooks/routes.js';
 import { setupGoogleAuthRoutes } from '../controllers/googleAuth/routes.js';
-import { setupAdminDemoRoutes } from '../controllers/admin/routes.js';
 import { notFoundHandler, errorHandler, healthCheck } from '../middlewares/errorMiddleware.js';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
@@ -50,7 +49,6 @@ export const setupRoutes = app => {
   setupNotificationRoutes(app);
   setupSubscriptionRoutes(app);
   setupWebhookRoutes(app);
-  setupAdminDemoRoutes(app);
 
   app.use('/swagger-ui', express.static(join(__dirname, '..', 'public', 'swagger-ui')));
 
