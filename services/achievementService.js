@@ -233,8 +233,7 @@ export class AchievementService {
    * Guarda la definición y aplica la política de edición sobre el progreso de los usuarios.
    * Un logro completado nunca se revoca; si cambian el evento o las condiciones el progreso en curso se reinicia (en
    * una transacción: ambos o ninguno).
-   * Guarda optimista sobre `updatedAt`. Carrera aceptada: un `processEvent` evaluado con la definición vieja puede
-   * sumar progreso tras el reinicio.
+   * Guarda optimista sobre `updatedAt`.
    * La transacción no abre intentos pasados 40 s desde `startedAt` (maxDuration de 60 s).
    * @param {string} achievementId - ID del logro
    * @param {Object} existing - Logro antes del cambio

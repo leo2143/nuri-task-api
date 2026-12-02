@@ -142,7 +142,7 @@ export class GoalService {
   }
 
   /**
-   * Reabre una sola meta completed con una actualización condicional (el perdedor de una carrera recibe null).
+   * Reabre una sola meta completed con una actualización condicional; null si ya no estaba completed.
    * Sella firstCompletedAt si faltaba y refresca los contadores del padre.
    * @private
    * @param {{_id: *, firstCompletedAt?: Date|null}} goal - Meta leída previamente

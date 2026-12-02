@@ -19,10 +19,8 @@ const DUPLICATE_KEY_ERROR_CODE = 11000;
 
 /**
  * Ejecuta una unidad de trabajo (job + día ART).
- * Con ledger (`useLedger`) la unidad se reclama de forma atómica y solo una invocación la procesa; sin ledger (corridas
- * manuales) no se reclama ni se escribe nada.
- * Carrera conocida: una corrida manual y un tick pueden procesar la misma unidad; la dedup por usuario, tipo y día
- * ART evita duplicados (el push es at-least-once).
+ * Con ledger (`useLedger`) la unidad se reclama antes de procesarla; sin ledger (corridas manuales) no se reclama ni
+ * se escribe nada.
  * Si falla o se corta por el `deadline` queda `failed` y se retoma desde el cursor guardado al terminar cada lote.
  * @param {WorkUnit} unit
  * @param {Object} [options]
@@ -81,7 +79,7 @@ export async function runWorkUnit(unit, { useLedger = true, deadline = Infinity 
 }
 
 /**
- * Reclama la unidad: intenta insertarla y, si ya existe (clave única), la retoma en UNA operación atómica solo si quedó
+ * Reclama la unidad: intenta insertarla y, si ya existe (clave única), la retoma solo si quedó
  * `failed` o su lease venció y no agotó MAX_UNIT_ATTEMPTS.
  * `done` o un reclamo reciente de otra invocación significan que hay que saltearla.
  * @param {WorkUnit} unit
@@ -119,7 +117,7 @@ async function claimUnit({ jobName, localDate, now }) {
 /**
  * Guarda el último usuario procesado de la unidad, con la misma guarda de dueño que `finishUnit`; `attempts` vuelve a 1
  * porque avanzar el cursor es progreso.
- * Un fallo del ledger se registra y no se propaga (la retomada repite el último lote y la dedup lo absorbe).
+ * Un fallo del ledger se registra y no se propaga.
  */
 async function saveCursor({ jobName, localDate }, claimedAt, lastUserId) {
   try {
@@ -133,8 +131,7 @@ async function saveCursor({ jobName, localDate }, claimedAt, lastUserId) {
 }
 
 /**
- * Cierra la unidad en el ledger solo si esta invocación sigue siendo la dueña: si el lease venció y otra la retomó, no
- * le pisa el estado.
+ * Cierra la unidad en el ledger solo si esta invocación sigue siendo la dueña.
  * Un fallo del ledger se registra y no se propaga.
  */
 async function finishUnit({ jobName, localDate }, claimedAt, status, durationMs) {
@@ -151,7 +148,7 @@ async function finishUnit({ jobName, localDate }, claimedAt, status, durationMs)
 /**
  * Corre el job de la unidad. Los jobs globales corren una vez; el resto, en lotes de usuarios.
  * Si se agota el `deadline` corta con un error y la unidad queda `failed`; un lote cuyo envío quedó cortado no avanza
- * el cursor, así la retomada lo rehace (la dedup evita repetir lo ya notificado).
+ * el cursor.
  * @param {WorkUnit} unit
  * @param {number} deadline - Timestamp (ms) límite para empezar un lote nuevo
  * @param {Object} progress

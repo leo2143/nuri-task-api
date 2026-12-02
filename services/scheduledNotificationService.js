@@ -107,7 +107,6 @@ export class ScheduledNotificationService {
   /**
    * Empuja las notificaciones de un tipo cuyo push quedó pendiente (`pushSentAt: null`), sin leer y creadas en las
    * últimas PENDING_PUSH_RECOVERY_HOURS horas.
-   * At-least-once: si la función muere entre el envío y la marca, el próximo intento puede duplicar el push.
    * @param {Object} params
    * @param {string} params.type - Tipo de notificación
    * @param {Array|null} [params.userIds] - Lote de usuarios (null = todos)
@@ -182,7 +181,7 @@ export class ScheduledNotificationService {
             { ordered: false }
           );
         } catch (error) {
-          // Las filas sin marcar se re-empujan en la próxima corrida (at-least-once)
+          // Las filas sin marcar se re-empujan en la próxima corrida
           console.error(chalk.red(`[Cron] No se pudo marcar push enviado (${type}):`), error);
         }
       }

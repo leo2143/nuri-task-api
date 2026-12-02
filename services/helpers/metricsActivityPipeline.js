@@ -2,8 +2,7 @@ import mongoose from 'mongoose';
 import { MS_PER_DAY } from './dateTime.js';
 
 /**
- * Pipeline que registra una actividad (tarea o meta) en las métricas en UNA sola escritura atómica
- * (sin load-modify-save: dos completados concurrentes perderían incrementos).
+ * Pipeline que registra una actividad (tarea o meta) en las métricas en UNA sola escritura atómica.
  * Se usa con `findOneAndUpdate(..., { new: false })` para recibir el documento previo.
  *
  * La racha sigue las mismas reglas que `describeStreakTransition` (streakDays.js); cambiar una exige cambiar la otra.

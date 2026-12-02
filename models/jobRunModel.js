@@ -11,7 +11,6 @@ export const MAX_UNIT_ATTEMPTS = 3;
 
 /**
  * Registro de corridas del dispatcher: una unidad de trabajo = (job, día ART).
- * El índice único es lo que impide que dos invocaciones procesen la misma unidad a la vez.
  */
 const jobRunSchema = new mongoose.Schema(
   {
@@ -64,6 +63,5 @@ jobRunSchema.index({ job: 1, localDate: 1 }, { unique: true });
 jobRunSchema.index({ localDate: 1, status: 1 });
 jobRunSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
-// Colección nueva para no chocar con el índice único anterior
 const JobRun = mongoose.model('JobRun', jobRunSchema, 'job_runs');
 export default JobRun;

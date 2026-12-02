@@ -56,7 +56,6 @@ export function getDispatchInstant(hour, now) {
 
 /**
  * Unidades de trabajo que corresponden al instante del tick: los jobs cuya hora ART es la de `dispatchInstant`.
- * La clave única del ledger evita duplicados.
  * @param {Date} dispatchInstant
  * @param {Date} now
  * @returns {import('../../services/cron/workUnitRunner.js').WorkUnit[]}
@@ -72,7 +71,7 @@ export function planWorkUnits(dispatchInstant, now) {
 
 /**
  * Unidades de reintento: las del ledger `failed` o `claimed` con el lease vencido en el día ART vigente.
- * Reclamarlas es atómico y retoman desde el cursor; una unidad que agotó MAX_UNIT_ATTEMPTS no se vuelve a planear.
+ * Retoman desde el cursor; una unidad que agotó MAX_UNIT_ATTEMPTS no se vuelve a planear.
  * @param {Date} dispatchInstant
  * @param {Date} now
  * @param {import('../../services/cron/workUnitRunner.js').WorkUnit[]} plannedUnits - Unidades nuevas de este tick (no

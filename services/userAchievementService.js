@@ -330,9 +330,8 @@ export class UserAchievementService {
   }
 
   /**
-   * Reclama (completa) filas de forma condicional por fila: si dos llamados compiten solo uno la reclama.
-   * Carrera aceptada: un objetivo subido en el medio no se revalida (completar es irreversible). Una finalización
-   * silenciosa no escribe `notifiedAt`.
+   * Reclama (completa) filas de forma condicional por fila.
+   * Una finalización silenciosa no escribe `notifiedAt`.
    * @private
    * @param {Array} rows - Filas de UserAchievement que alcanzaron el objetivo
    * @param {Map<string, Object>} achievementById - Logros por id (string)
@@ -349,7 +348,7 @@ export class UserAchievementService {
 
       const isSilent = achievement.tier === 'premium' && freeOwnerIds.has(row.user.toString());
 
-      // El reclamo revalida que el progreso no se reinició (un PUT concurrente pudo hacerlo)
+      // El reclamo revalida que el progreso no se reinició
       const claimFilter = {
         _id: row._id,
         status: { $ne: 'completed' },
@@ -373,7 +372,6 @@ export class UserAchievementService {
 
   /**
    * De las filas que completan un logro premium, los dueños sin acceso Premium.
-   * Carrera aceptada: si el usuario pasa a Premium en el medio, la fila queda silenciosa hasta el próximo resumen.
    * @private
    * @param {Array} rows - Filas de UserAchievement a reclamar
    * @param {Map<string, Object>} achievementById - Logros por id (string)
@@ -446,9 +444,8 @@ export class UserAchievementService {
   /**
    * Avisa con UN solo resumen los logros premium completados en silencio mientras el usuario no era Premium. Nunca
    * lanza.
-   * Exactamente una vez: claim con lease (`notifyBatchId`/`notifyClaimedAt`), notificación y confirmación con
-   * `notifiedAt`; si falla se libera el lote.
-   * Duplicado posible solo si la función muere entre notificar y confirmar (aceptado).
+   * Reclama el lote con lease (`notifyBatchId`/`notifyClaimedAt`), notifica y confirma con `notifiedAt`; si falla se
+   * libera el lote.
    * @param {string} userId
    * @returns {Promise<{notifiedCount: number}>} Cantidad de logros incluidos en el resumen enviado (0 si no hubo)
    */

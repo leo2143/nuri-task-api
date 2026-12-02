@@ -327,8 +327,7 @@ export class MetricsService {
   }
 
   /**
-   * Crea el documento de métricas si no existe. Dos completadas simultáneas de un usuario nuevo pueden
-   * competir por crearlo: el que pierde (clave duplicada) simplemente sigue con el documento del ganador.
+   * Crea el documento de métricas si no existe.
    * @private
    * @param {string} userId
    */

@@ -156,8 +156,7 @@ export class SubscriptionService {
   }
 
   /**
-   * Con la suscripción activa intenta el resumen de logros Premium silenciosos. Corre también con un webhook duplicado
-   * ya aplicado (el reclamo mantiene exactly-once).
+   * Con la suscripción activa intenta el resumen de logros Premium silenciosos.
    */
   static async #sendPremiumSummaryIfActive(userId, isActive) {
     if (!isActive) return;
