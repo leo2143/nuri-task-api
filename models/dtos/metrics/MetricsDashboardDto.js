@@ -4,9 +4,8 @@
 export class MetricsDashboardDto {
   /**
    * @param {Object} metrics - Documento de métricas con el usuario populado
-   * @param {string} timeZone - Zona del usuario, para calcular la racha efectiva
    */
-  constructor(metrics, timeZone) {
+  constructor(metrics) {
     this.user = {
       name: metrics.userId.name,
       email: metrics.userId.email,
@@ -17,13 +16,13 @@ export class MetricsDashboardDto {
       lastActivityDate: metrics.lastActivityDate,
     };
     this.streaks = {
-      current: metrics.getEffectiveStreak(timeZone),
+      current: metrics.getEffectiveStreak(),
       best: metrics.bestStreak,
     };
     this.history = metrics.history.slice(-30);
   }
 
-  static fromMetrics(metrics, timeZone) {
-    return new MetricsDashboardDto(metrics, timeZone);
+  static fromMetrics(metrics) {
+    return new MetricsDashboardDto(metrics);
   }
 }

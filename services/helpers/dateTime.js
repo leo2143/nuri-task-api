@@ -1,15 +1,14 @@
 /**
- * Primitivas de fecha con zona horaria IANA.
+ * Primitivas de fecha en la zona del producto (ART, `DEFAULT_TIMEZONE`).
  *
  * Dos tipos de fecha que nunca se mezclan:
- * - INSTANTES (createdAt, completedAt, occurredAt): se resuelven en la zona del usuario.
+ * - INSTANTES (createdAt, completedAt, occurredAt): se resuelven en ART.
  * - FECHAS FLOTANTES (dueDate, guardada como `YYYY-MM-DDT12:00:00Z`): se comparan y muestran como su Y-M-D UTC.
  *
- * La lógica de días usa claves `YYYY-MM-DD` y aritmética sobre esas claves, nunca ms / 24h
- * (un día local dura 23 o 25 horas en los cambios de horario).
+ * La lógica de días usa claves `YYYY-MM-DD` y aritmética sobre esas claves, nunca ms / 24h.
  */
 
-/** Zona de producto ("ART") para usuarios sin zona propia. */
+/** Zona del producto: Argentina (ART, UTC-3 sin horario de verano). */
 export const DEFAULT_TIMEZONE = 'America/Argentina/Buenos_Aires';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -17,53 +16,26 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const YMD_PATTERN = /^(\d{4})-(\d{2})-(\d{2})/;
 const HOUR_MINUTE_PATTERN = /^(\d{2}):(\d{2})$/;
 
-// Nombre con región: empieza con letra y tiene al menos una "/"
-const REGION_TIMEZONE_PATTERN = /^[A-Za-z][A-Za-z0-9_+-]*(\/[A-Za-z0-9_+-]+)+$/;
-const MAX_TIMEZONE_LENGTH = 64;
-// Primer segmento no permitido: "Etc/*" y formas de offset ("UTC+5/..", "GMT-3/..")
-const DENIED_FIRST_SEGMENT_PATTERN = /^(etc|(utc|gmt)[+-].*)$/i;
-
-const partsFormatters = new Map();
-// Tope del cache de formateadores
-const MAX_CACHED_FORMATTERS = 512;
-
-/**
- * Formateador de partes por zona, cacheado.
- * Una zona null/vacía se resuelve a `DEFAULT_TIMEZONE`; una cadena inválida lanza RangeError (Intl).
- * @param {string|null|undefined} timeZone
- * @returns {Intl.DateTimeFormat}
- */
-function getPartsFormatter(timeZone) {
-  const zone = timeZone || DEFAULT_TIMEZONE;
-  let formatter = partsFormatters.get(zone);
-  if (!formatter) {
-    formatter = new Intl.DateTimeFormat('en-CA', {
-      timeZone: zone,
-      hourCycle: 'h23',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    });
-    if (partsFormatters.size < MAX_CACHED_FORMATTERS) {
-      partsFormatters.set(zone, formatter);
-    }
-  }
-  return formatter;
-}
+const partsFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: DEFAULT_TIMEZONE,
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+});
 
 /**
- * Partes de calendario locales de un instante en una zona.
+ * Partes de calendario de un instante en ART.
  * @param {Date|number} instant
- * @param {string|null} [timeZone] - null/undefined = `DEFAULT_TIMEZONE`
  * @returns {{year:number, month:number, day:number, hour:number, minute:number, second:number, weekday:number}}
  *   `month` 1-12 y `weekday` 0 (domingo) a 6 (sábado)
  */
-export function getZonedParts(instant, timeZone = DEFAULT_TIMEZONE) {
+export function getZonedParts(instant) {
   const parts = {};
-  for (const { type, value } of getPartsFormatter(timeZone).formatToParts(instant)) {
+  for (const { type, value } of partsFormatter.formatToParts(instant)) {
     if (type !== 'literal') {
       parts[type] = Number(value);
     }
@@ -82,36 +54,33 @@ export function getZonedParts(instant, timeZone = DEFAULT_TIMEZONE) {
 }
 
 /**
- * Desfase de la zona respecto de UTC en ms, evaluado en el instante dado (incluye el horario de verano vigente).
+ * Desfase de ART respecto de UTC en ms, evaluado en el instante dado.
  * @param {number} timestamp
- * @param {string} timeZone
  * @returns {number}
  */
-function getOffsetMs(timestamp, timeZone) {
-  const { year, month, day, hour, minute, second } = getZonedParts(timestamp, timeZone);
+function getOffsetMs(timestamp) {
+  const { year, month, day, hour, minute, second } = getZonedParts(timestamp);
   const wholeSecondTimestamp = timestamp - (((timestamp % 1000) + 1000) % 1000);
   return Date.UTC(year, month - 1, day, hour, minute, second) - wholeSecondTimestamp;
 }
 
 /**
- * Clave de día local `YYYY-MM-DD` de un instante en una zona.
+ * Clave de día `YYYY-MM-DD` de un instante en ART.
  * @param {Date|number} instant
- * @param {string} [timeZone]
  * @returns {string}
  */
-export function toLocalYmd(instant, timeZone = DEFAULT_TIMEZONE) {
-  const { year, month, day } = getZonedParts(instant, timeZone);
+export function toLocalYmd(instant) {
+  const { year, month, day } = getZonedParts(instant);
   return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
 /**
- * Minutos transcurridos desde la medianoche local del instante (0-1439).
+ * Minutos transcurridos desde la medianoche ART del instante (0-1439).
  * @param {Date|number} instant
- * @param {string} [timeZone]
  * @returns {number}
  */
-export function localMinutesOfDay(instant, timeZone = DEFAULT_TIMEZONE) {
-  const { hour, minute } = getZonedParts(instant, timeZone);
+export function localMinutesOfDay(instant) {
+  const { hour, minute } = getZonedParts(instant);
   return hour * 60 + minute;
 }
 
@@ -148,101 +117,31 @@ export function diffYmdDays(a, b) {
 }
 
 /**
- * Instante UTC de una hora de pared local (`ymd` + `HH:mm`) en una zona.
- * Resuelve el desfase en el instante objetivo con dos pasadas.
- * En una hora repetida devuelve la primera ocurrencia; en una hora inexistente devuelve la hora de pared corrida hacia
- * adelante por el salto.
+ * Instante UTC de una hora de pared ART (`ymd` + `HH:mm`).
  * @param {string} ymd - `YYYY-MM-DD`
  * @param {string} hourMinute - `HH:mm`
- * @param {string} [timeZone]
  * @returns {Date}
  */
-export function zonedTimeToInstant(ymd, hourMinute, timeZone = DEFAULT_TIMEZONE) {
+export function zonedTimeToInstant(ymd, hourMinute) {
   const match = HOUR_MINUTE_PATTERN.exec(hourMinute);
   if (!match) {
     throw new RangeError(`Invalid HH:mm: ${hourMinute}`);
   }
 
   const wallClockAsUtc = ymdToUtcMs(ymd) + (Number(match[1]) * 60 + Number(match[2])) * 60 * 1000;
-
-  const firstOffset = getOffsetMs(wallClockAsUtc, timeZone);
-  const firstGuess = wallClockAsUtc - firstOffset;
-  const secondOffset = getOffsetMs(firstGuess, timeZone);
-  if (secondOffset === firstOffset) {
-    return new Date(firstGuess);
-  }
-
-  const secondGuess = wallClockAsUtc - secondOffset;
-  if (getOffsetMs(secondGuess, timeZone) === secondOffset) {
-    return new Date(secondGuess);
-  }
-
-  // La hora de pared no existe (salto de horario de verano): se corre hacia adelante por el tamaño del salto
-  return new Date(Math.max(firstGuess, secondGuess));
+  return new Date(wallClockAsUtc - getOffsetMs(wallClockAsUtc));
 }
 
 /**
- * Ventana [start, end) de un día local: de la medianoche local de `ymd` a la de `ymd + 1`.
+ * Ventana [start, end) de un día ART: de la medianoche de `ymd` a la de `ymd + 1`.
  * @param {string} ymd - `YYYY-MM-DD`
- * @param {string} [timeZone]
  * @returns {{start: Date, end: Date}}
  */
-export function getLocalDayRange(ymd, timeZone = DEFAULT_TIMEZONE) {
+export function getLocalDayRange(ymd) {
   return {
-    start: zonedTimeToInstant(ymd, '00:00', timeZone),
-    end: zonedTimeToInstant(addDaysToYmd(ymd, 1), '00:00', timeZone),
+    start: zonedTimeToInstant(ymd, '00:00'),
+    end: zonedTimeToInstant(addDaysToYmd(ymd, 1), '00:00'),
   };
-}
-
-/**
- * Valida un nombre de zona IANA con región (`America/Bogota`). Acepta solo nombres que:
- * - empiezan con letra y tienen al menos una "/" (descarta `+05:00`, `UTC`, `GMT`, `Z`);
- * - no son `Etc/*` ni formas de offset;
- * - los reconoce `Intl.DateTimeFormat` (insensible a mayúsculas: guardar siempre la forma de `canonicalTimeZone`).
- * @param {unknown} timeZone
- * @returns {boolean}
- */
-export function isValidTimeZone(timeZone) {
-  if (typeof timeZone !== 'string') return false;
-
-  const candidate = timeZone.trim();
-  if (candidate.length === 0 || candidate.length > MAX_TIMEZONE_LENGTH) return false;
-  if (!REGION_TIMEZONE_PATTERN.test(candidate)) return false;
-  if (DENIED_FIRST_SEGMENT_PATTERN.test(candidate.split('/')[0])) return false;
-
-  try {
-    // Formateador descartable: no ensucia el cache
-    new Intl.DateTimeFormat('en-US', { timeZone: candidate });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Forma que `Intl` resuelve para una zona; sirve para guardar el valor y como CLAVE de igualdad/agrupación.
- * La grafía depende del ICU del runtime (p. ej. `Asia/Kolkata` puede resolverse como `Asia/Calcutta`).
- * No lanza: devuelve null cuando el valor no es una zona válida.
- * @param {unknown} timeZone
- * @returns {string|null}
- */
-export function canonicalTimeZone(timeZone) {
-  if (!isValidTimeZone(timeZone)) return null;
-
-  try {
-    return new Intl.DateTimeFormat('en-US', { timeZone: timeZone.trim() }).resolvedOptions().timeZone;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Zona a usar para un usuario: la suya si es válida, si no la de producto (usuarios legados sin zona).
- * @param {unknown} timeZone
- * @returns {string}
- */
-export function resolveTimeZone(timeZone) {
-  return isValidTimeZone(timeZone) ? timeZone.trim() : DEFAULT_TIMEZONE;
 }
 
 /**

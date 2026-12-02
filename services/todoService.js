@@ -135,13 +135,11 @@ export class TodoService {
    * @param {string} [todoData.priority='medium'] - Prioridad (low/medium/high)
    * @param {Date} [todoData.dueDate=null] - Fecha límite de la tarea
    * @param {string} userId - ID del usuario autenticado
-   * @param {Object} [options]
-   * @param {string} [options.todayYmd] - Hoy (YYYY-MM-DD) del usuario, para validar la fecha límite
    * @returns {Promise<CreatedResponseModel|ErrorResponseModel>} Respuesta con la tarea creada o error
    */
-  static async createTodo(todoData, userId, { todayYmd } = {}) {
+  static async createTodo(todoData, userId) {
     try {
-      const createDto = new CreateTodoDto(todoData, { todayYmd });
+      const createDto = new CreateTodoDto(todoData);
       const validation = createDto.validate();
 
       if (!validation.isValid) {
@@ -183,12 +181,10 @@ export class TodoService {
    * @param {string} id - ID de la tarea
    * @param {Object} todoData - Datos a actualizar
    * @param {string} userId - ID del usuario autenticado
-   * @param {Object} [options]
-   * @param {string} [options.todayYmd] - Hoy (YYYY-MM-DD) del usuario, para validar un cambio de fecha límite
    * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con la tarea
    * actualizada o error
    */
-  static async updateTodo(id, todoData, userId, { todayYmd } = {}) {
+  static async updateTodo(id, todoData, userId) {
     try {
       const updateDto = new UpdateTodoDto(todoData);
       const validation = updateDto.validate();
@@ -209,7 +205,7 @@ export class TodoService {
       const cleanData = updateDto.toPlainObject();
 
       // La fecha límite solo se valida si cambia
-      const dueDateError = getDueDateChangeError(cleanData.dueDate, currentTodo.dueDate, todayYmd);
+      const dueDateError = getDueDateChangeError(cleanData.dueDate, currentTodo.dueDate);
       if (dueDateError) {
         return new BadRequestResponseModel(dueDateError);
       }

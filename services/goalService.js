@@ -355,13 +355,11 @@ export class GoalService {
    * @param {Date} goalData.dueDate - Fecha límite
    * @param {string} goalData.reason - Razón de importancia de la meta
    * @param {string} userId - ID del usuario
-   * @param {Object} [options]
-   * @param {string} [options.todayYmd] - Hoy (YYYY-MM-DD) del usuario, para validar la fecha límite
    * @returns {Promise<CreatedResponseModel|ErrorResponseModel>} Respuesta con la meta creada o error
    */
-  static async createGoal(goalData, userId, { todayYmd } = {}) {
+  static async createGoal(goalData, userId) {
     try {
-      const createDto = new CreateGoalDto(goalData, { todayYmd });
+      const createDto = new CreateGoalDto(goalData);
       const validation = createDto.validate();
 
       if (!validation.isValid) {
@@ -415,7 +413,7 @@ export class GoalService {
    * o error
    * Actualización completa; requiere title. Actualiza los contadores al cambiar status o parentGoalId
    */
-  static async updateGoal(goalId, updateData, userId, { todayYmd } = {}) {
+  static async updateGoal(goalId, updateData, userId) {
     try {
       const updateDto = new UpdateGoalDto(updateData);
       const validation = updateDto.validate();
@@ -432,7 +430,7 @@ export class GoalService {
       const cleanData = updateDto.toPlainObject();
 
       // La fecha límite solo se valida si cambia
-      const dueDateError = getDueDateChangeError(cleanData.dueDate, currentGoal.dueDate, todayYmd);
+      const dueDateError = getDueDateChangeError(cleanData.dueDate, currentGoal.dueDate);
       if (dueDateError) {
         return new BadRequestResponseModel(dueDateError);
       }

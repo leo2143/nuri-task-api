@@ -9,13 +9,13 @@ import { SuccessResponseModel } from '../models/responseModel.js';
 import { MetricsDashboardDto, CreateMetricDto } from '../models/dtos/metrics/index.js';
 import { persistAndNotify } from './helpers/persistAndNotify.js';
 import { ErrorHandler } from './helpers/errorHandler.js';
-import { getLocalDayRange, resolveTimeZone, toLocalYmd } from './helpers/dateTime.js';
+import { getLocalDayRange, toLocalYmd } from './helpers/dateTime.js';
 import { buildActivityDayPipeline } from './helpers/metricsActivityPipeline.js';
 import { describeStreakTransition } from './helpers/streakDays.js';
 import { PREMIUM_ACCESS_USER_SELECT, hasPremiumAccess, partitionByPremiumVisibility } from './helpers/premiumAccess.js';
 import chalk from 'chalk';
 
-const POPULATE_USER_FIELDS = 'name email timezone';
+const POPULATE_USER_FIELDS = 'name email';
 const DUPLICATE_KEY_ERROR_CODE = 11000;
 const UNSENT_WRITE_ERROR_NAMES = new Set([
   'MongoServerSelectionError',
@@ -57,10 +57,9 @@ export class MetricsService {
       const owner = await User.findById(userId).select(PREMIUM_ACCESS_USER_SELECT).lean();
       const achievementsProgress = await this._calculateAchievementsProgress(userId, hasPremiumAccess(owner));
 
-      const timeZone = resolveTimeZone(populatedMetrics.userId?.timezone);
       const response = {
         ...populatedMetrics.toObject(),
-        currentStreak: populatedMetrics.getEffectiveStreak(timeZone),
+        currentStreak: populatedMetrics.getEffectiveStreak(),
         achievementsProgress,
       };
 
@@ -151,10 +150,8 @@ export class MetricsService {
   /**
    * Verifica el estado de las rachas. No escribe: la racha rota se resuelve al leer (racha efectiva).
    * @param {string} userId
-   * @param {Object} [context]
-   * @param {string|null} [context.timezone] - Zona del usuario (`req.userDoc.timezone`)
    */
-  static async checkAndUpdateStreaks(userId, { timezone } = {}) {
+  static async checkAndUpdateStreaks(userId) {
     try {
       const metrics = await Metrics.findOne({ userId });
 
@@ -162,7 +159,7 @@ export class MetricsService {
         return new NotFoundResponseModel('Métricas del usuario no encontradas');
       }
 
-      const effectiveStreak = metrics.getEffectiveStreak(resolveTimeZone(timezone));
+      const effectiveStreak = metrics.getEffectiveStreak();
       const expired = metrics.currentStreak > 0 && effectiveStreak === 0;
 
       return new SuccessResponseModel(
@@ -189,7 +186,7 @@ export class MetricsService {
         return new NotFoundResponseModel('Métricas del usuario no encontradas');
       }
 
-      const dashboard = MetricsDashboardDto.fromMetrics(metrics, resolveTimeZone(metrics.userId?.timezone));
+      const dashboard = MetricsDashboardDto.fromMetrics(metrics);
 
       return new SuccessResponseModel(dashboard, 'Dashboard obtenido correctamente');
     } catch (error) {
@@ -200,11 +197,9 @@ export class MetricsService {
   /**
    * Obtiene solo la racha actual del usuario
    * @param {string} userId - ID del usuario
-   * @param {Object} [context]
-   * @param {string|null} [context.timezone] - Zona del usuario (`req.userDoc.timezone`)
    * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>}
    */
-  static async getCurrentStreak(userId, { timezone } = {}) {
+  static async getCurrentStreak(userId) {
     try {
       const metrics = await Metrics.findOne({ userId }).select('currentStreak lastActivityDay');
 
@@ -213,7 +208,7 @@ export class MetricsService {
       }
 
       return new SuccessResponseModel(
-        { currentStreak: metrics.getEffectiveStreak(resolveTimeZone(timezone)) },
+        { currentStreak: metrics.getEffectiveStreak() },
         'Racha actual obtenida correctamente'
       );
     } catch (error) {
@@ -288,18 +283,7 @@ export class MetricsService {
   }
 
   /**
-   * Zona horaria del usuario (ART si todavía no tiene una).
-   * @private
-   * @param {string} userId
-   * @returns {Promise<string>}
-   */
-  static async _findUserTimeZone(userId) {
-    const user = await User.findById(userId).select('timezone').lean();
-    return resolveTimeZone(user?.timezone);
-  }
-
-  /**
-   * Escritura atómica de una actividad (día local en la zona del usuario, racha previa efectiva y si la racha subió).
+   * Escritura atómica de una actividad (día ART, racha previa efectiva y si la racha subió).
    * @private
    * @param {string} userId
    * @param {'task'|'goal'} kind
@@ -311,9 +295,8 @@ export class MetricsService {
     const action = kind === 'task' ? 'registrar tarea completada' : 'registrar meta completada';
 
     try {
-      const timeZone = await this._findUserTimeZone(userId);
-      const day = toLocalYmd(occurredAt, timeZone);
-      const dayStart = getLocalDayRange(day, timeZone).start;
+      const day = toLocalYmd(occurredAt);
+      const dayStart = getLocalDayRange(day).start;
 
       const writeActivity = () =>
         Metrics.findOneAndUpdate({ userId }, buildActivityDayPipeline({ kind, day, dayStart, occurredAt }), {

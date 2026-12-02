@@ -6,36 +6,26 @@ import { dueDateNotPastField, optionalDescriptionField, priorityField, titleFiel
  * DTO para crear una nueva tarea
  */
 export class CreateTodoDto extends BaseValidationDto {
-  /**
-   * @param {string} [todayYmd] - Hoy (YYYY-MM-DD) del usuario para validar que la fecha límite no sea pasada
-   */
-  static buildSchema(todayYmd) {
-    return z.object({
-      title: titleField,
-      description: optionalDescriptionField,
-      priority: priorityField.optional(),
-      dueDate: dueDateNotPastField({ todayYmd }),
-      GoalId: z.string().nullable().optional(),
-    });
-  }
-
-  static schema = CreateTodoDto.buildSchema();
+  static schema = z.object({
+    title: titleField,
+    description: optionalDescriptionField,
+    priority: priorityField.optional(),
+    dueDate: dueDateNotPastField(),
+    GoalId: z.string().nullable().optional(),
+  });
 
   /**
    * @param {Object} data - Datos de la tarea
-   * @param {Object} [options]
-   * @param {string} [options.todayYmd] - Fecha actual del usuario (YYYY-MM-DD); si no se envía, se usa la de Argentina
    */
-  constructor(data, { todayYmd } = {}) {
+  constructor(data) {
     super(data);
-    this.todayYmd = todayYmd;
     this.description = data.description || '';
     this.priority = data.priority || 'medium';
     this.GoalId = data.GoalId || null;
   }
 
   validate() {
-    return validateZod(CreateTodoDto.buildSchema(this.todayYmd), {
+    return validateZod(CreateTodoDto.schema, {
       title: this.title,
       description: this.description,
       priority: this.priority,

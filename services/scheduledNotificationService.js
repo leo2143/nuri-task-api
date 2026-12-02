@@ -7,14 +7,7 @@ import User from '../models/userModel.js';
 import Moodboard from '../models/moodboardModel.js';
 import { PushNotificationService } from './pushNotificationService.js';
 import { NotificationService } from './notificationService.js';
-import {
-  DEFAULT_TIMEZONE,
-  addDaysToYmd,
-  getFloatingDayRange,
-  getLocalDayRange,
-  resolveTimeZone,
-  toLocalYmd,
-} from './helpers/dateTime.js';
+import { addDaysToYmd, getFloatingDayRange, getLocalDayRange, toLocalYmd } from './helpers/dateTime.js';
 import chalk from 'chalk';
 
 /** Íconos de las notificaciones push. */
@@ -62,12 +55,12 @@ const PENDING_PUSH_RECOVERY_HOURS = 48;
 /**
  * Servicio de notificaciones programadas. Cada método es un job diario propio.
  *
- * Los jobs por zona horaria reciben un contexto `{ userIds, timezone, localDate, now }`:
+ * Los jobs reciben un contexto `{ userIds, localDate, now, deadline }`:
  * - `userIds`: lote de usuarios a evaluar (null = todos);
- * - `timezone`: zona IANA del grupo; todo "día" se evalúa en esa zona;
- * - `localDate`: `YYYY-MM-DD` local del momento del disparo;
- * - `now`: instante del disparo.
- * Sin contexto, un job corre para todos los usuarios en la zona de producto (ART).
+ * - `localDate`: `YYYY-MM-DD` ART del momento del disparo; todo "día" se evalúa en ART;
+ * - `now`: instante del disparo;
+ * - `deadline`: límite de tiempo (ms) del dispatch.
+ * Sin contexto, un job corre para todos los usuarios.
  */
 export class ScheduledNotificationService {
   /**
@@ -222,20 +215,13 @@ export class ScheduledNotificationService {
   }
 
   /**
-   * Completa el contexto de un job con sus valores por defecto. Una zona inválida cae a la de producto.
+   * Completa el contexto de un job con sus valores por defecto.
    * `deadline` (ms): límite de tiempo del dispatch para los envíos push; sin él no hay límite.
-   * @param {{userIds?: Array|null, timezone?: string, localDate?: string, now?: Date, deadline?: number}} [context]
-   * @returns {{userIds: Array|null, timezone: string, localDate: string, now: Date, deadline: number}}
+   * @param {{userIds?: Array|null, localDate?: string, now?: Date, deadline?: number}} [context]
+   * @returns {{userIds: Array|null, localDate: string, now: Date, deadline: number}}
    */
-  static resolveContext({
-    userIds = null,
-    timezone = DEFAULT_TIMEZONE,
-    localDate,
-    now = new Date(),
-    deadline = Infinity,
-  } = {}) {
-    const zone = resolveTimeZone(timezone);
-    return { userIds, timezone: zone, localDate: localDate ?? toLocalYmd(now, zone), now, deadline };
+  static resolveContext({ userIds = null, localDate, now = new Date(), deadline = Infinity } = {}) {
+    return { userIds, localDate: localDate ?? toLocalYmd(now), now, deadline };
   }
 
   /**
@@ -273,11 +259,11 @@ export class ScheduledNotificationService {
    * Se cuentan días de calendario, no múltiplos de 24 h.
    * @private
    * @param {number} daysFromToday
-   * @param {{localDate: string, timezone: string}} ctx
+   * @param {{localDate: string}} ctx
    * @returns {{start: Date, end: Date}}
    */
   static _getDayRange(daysFromToday, ctx) {
-    return getLocalDayRange(addDaysToYmd(ctx.localDate, daysFromToday), ctx.timezone);
+    return getLocalDayRange(addDaysToYmd(ctx.localDate, daysFromToday));
   }
 
   /**

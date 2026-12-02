@@ -1,4 +1,4 @@
-import { resolveTimeZone, toFloatingYmd, toLocalYmd } from './dateTime.js';
+import { toFloatingYmd, toLocalYmd } from './dateTime.js';
 
 export const DUE_DATE_PAST_MESSAGE = 'La fecha límite no puede ser anterior al día actual';
 export const DUE_DATE_INVALID_MESSAGE = 'Debe ser una fecha válida';
@@ -30,18 +30,17 @@ export function normalizeDueDate(dueDate) {
 }
 
 /**
- * "Hoy" (YYYY-MM-DD) del usuario. Sin zona válida (usuario sin zona guardada) usa la zona de producto.
- * @param {string|null|undefined} [timeZone] - Zona IANA del usuario
+ * "Hoy" (YYYY-MM-DD) en ART.
  * @returns {string}
  */
-export function getTodayYmd(timeZone) {
-  return toLocalYmd(new Date(), resolveTimeZone(timeZone));
+export function getTodayYmd() {
+  return toLocalYmd(new Date());
 }
 
 /**
  * Indica si la fecha límite cae antes de "hoy". Sin fecha o con fecha inválida no está en el pasado.
  * @param {Date|string|null|undefined} dueDate
- * @param {string} [todayYmd] - Por defecto, hoy en la zona de producto
+ * @param {string} [todayYmd] - Por defecto, hoy en ART
  * @returns {boolean}
  */
 export function isDueDateInPast(dueDate, todayYmd = getTodayYmd()) {
@@ -54,7 +53,7 @@ export function isDueDateInPast(dueDate, todayYmd = getTodayYmd()) {
  * guardado.
  * @param {Date|string|null|undefined} incomingDueDate - Valor que llega en el update (undefined = no se envió)
  * @param {Date|string|null|undefined} storedDueDate - Valor guardado en el documento
- * @param {string} [todayYmd] - Por defecto, hoy en la zona de producto
+ * @param {string} [todayYmd] - Por defecto, hoy en ART
  * @returns {string|null} Mensaje de error o null si se puede guardar
  */
 export function getDueDateChangeError(incomingDueDate, storedDueDate, todayYmd = getTodayYmd()) {

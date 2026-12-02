@@ -132,12 +132,12 @@ export const optionalDueDateField = z
 
 /**
  * Fecha límite flotante que no puede estar antes de "hoy". Solo para DTOs de creación.
+ * "Hoy" se evalúa en ART en cada validación.
  * @param {Object} [options]
- * @param {string} [options.todayYmd] - Fecha actual del usuario (YYYY-MM-DD); si no se envía, se usa la de Argentina
  * @param {string} [options.message]
  */
-export function dueDateNotPastField({ todayYmd, message = DUE_DATE_PAST_MESSAGE } = {}) {
-  return optionalDueDateField.refine(value => !isDueDateInPast(value, todayYmd), { message });
+export function dueDateNotPastField({ message = DUE_DATE_PAST_MESSAGE } = {}) {
+  return optionalDueDateField.refine(value => !isDueDateInPast(value), { message });
 }
 
 export function imageUrlField(required = true, fieldName = 'La URL de la imagen') {

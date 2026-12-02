@@ -82,14 +82,13 @@ const metricsSchema = new mongoose.Schema(
 metricsSchema.index({ lastActivityDay: 1 });
 
 /**
- * Racha efectiva: 0 si pasó más de un día local desde la última actividad. No escribe nada.
+ * Racha efectiva: 0 si pasó más de un día ART desde la última actividad. No escribe nada.
  * @method getEffectiveStreak
- * @param {string} timeZone - Zona del usuario (usar `resolveTimeZone(user.timezone)`)
  * @param {Date} [now]
  * @returns {number}
  */
-metricsSchema.methods.getEffectiveStreak = function (timeZone, now = new Date()) {
-  return getEffectiveStreak(this, toLocalYmd(now, timeZone));
+metricsSchema.methods.getEffectiveStreak = function (now = new Date()) {
+  return getEffectiveStreak(this, toLocalYmd(now));
 };
 
 metricsSchema.set('toJSON', { versionKey: false });

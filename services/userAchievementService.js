@@ -6,13 +6,12 @@ import { SuccessResponseModel } from '../models/responseModel.js';
 import { PaginationDto } from '../models/dtos/paginationDto.js';
 import { ErrorHandler } from './helpers/errorHandler.js';
 import { persistAndNotify } from './helpers/persistAndNotify.js';
-import { evaluateAchievementConditions, conditionsNeedTimezone, getCurrentWindowKey } from './achievementConditions.js';
+import { evaluateAchievementConditions, getCurrentWindowKey } from './achievementConditions.js';
 import {
   buildAbsoluteProgressPipeline,
   buildIncrementProgressPipeline,
   buildWindowProgressPipeline,
 } from './helpers/achievementProgressPipeline.js';
-import { resolveTimeZone } from './helpers/dateTime.js';
 import {
   PREMIUM_ACCESS_USER_SELECT,
   hasPremiumAccess,
@@ -245,7 +244,6 @@ export class UserAchievementService {
    * @param {Object} [context] - Datos del evento
    * @param {Date} [context.occurredAt] - Instante real del evento; si falta se usa el momento actual
    * @param {Date} [context.startedAt] - Inicio del ciclo medido (`createdAt` de la meta), para `maxDurationHours`
-   * @param {string} [context.timezone] - Zona del usuario
    * @returns {Promise<{notifiedAchievement: boolean, achievementsUnlocked: Array<{id: string, title: string,
    * description: string}>}>}
    *   Si este evento desbloqueó y notificó un logro, y cuáles se completaron en esta llamada
@@ -260,7 +258,6 @@ export class UserAchievementService {
       const evaluationContext = {
         occurredAt: context.occurredAt ?? new Date(),
         startedAt: context.startedAt ?? null,
-        timezone: await this._resolveEventTimezone(userId, context.timezone, matchingAchievements),
       };
 
       const eligibleAchievements = [];
@@ -290,24 +287,6 @@ export class UserAchievementService {
       );
       return { notifiedAchievement: false, achievementsUnlocked: [] };
     }
-  }
-
-  /**
-   * Zona con la que se evalúan las condiciones.
-   * @private
-   * @param {string} userId
-   * @param {string|undefined} contextTimezone
-   * @param {Array} achievements - Logros que escuchan el evento
-   * @returns {Promise<string>}
-   */
-  static async _resolveEventTimezone(userId, contextTimezone, achievements) {
-    if (contextTimezone) return resolveTimeZone(contextTimezone);
-    if (!achievements.some(achievement => conditionsNeedTimezone(achievement.conditions))) {
-      return resolveTimeZone(null);
-    }
-
-    const user = await User.findById(userId).select('timezone').lean();
-    return resolveTimeZone(user?.timezone);
   }
 
   /**
@@ -526,42 +505,8 @@ export class UserAchievementService {
   }
 
   /**
-   * Claves de la franja vigente "ahora" para las zonas que existen entre los usuarios.
-   * @private
-   * @param {Object} conditions - Condiciones de un logro con `sameWindow`
-   * @param {Date} now
-   * @returns {Promise<string[]>}
-   */
-  static async _findCurrentWindowKeys(conditions, now) {
-    const storedTimezones = await User.distinct('timezone');
-    const timezones = new Set([...storedTimezones, null].map(timezone => resolveTimeZone(timezone)));
-    return [...new Set([...timezones].map(timezone => getCurrentWindowKey(conditions, timezone, now)))];
-  }
-
-  /**
-   * Se queda con las filas cuya franja guardada es la vigente según la zona de SU usuario.
-   * @private
-   * @param {Array} rows - Filas de un logro con `sameWindow`
-   * @param {Object} conditions
-   * @param {Date} now
-   * @returns {Promise<Array>}
-   */
-  static async _keepRowsInCurrentWindow(rows, conditions, now) {
-    const owners = await User.find({ _id: { $in: rows.map(row => row.user) } })
-      .select('timezone')
-      .lean();
-    const timezoneByUserId = new Map(owners.map(owner => [owner._id.toString(), owner.timezone]));
-
-    return rows.filter(
-      row =>
-        row.window?.key ===
-        getCurrentWindowKey(conditions, resolveTimeZone(timezoneByUserId.get(row.user.toString())), now)
-    );
-  }
-
-  /**
    * Cuenta las filas con progreso sin completar de un logro.
-   * Con `sameWindow` solo cuentan las filas cuya franja es la vigente de su usuario.
+   * Con `sameWindow` solo cuentan las filas de la franja vigente.
    * @param {Object} achievement - Logro (con `_id` y `conditions`)
    * @returns {Promise<number>}
    */
@@ -569,30 +514,8 @@ export class UserAchievementService {
     const inProgressFilter = { achievement: achievement._id, status: { $ne: 'completed' }, currentCount: { $gt: 0 } };
     if (achievement.conditions?.sameWindow !== true) return UserAchievement.countDocuments(inProgressFilter);
 
-    const now = new Date();
-    const candidateKeys = await this._findCurrentWindowKeys(achievement.conditions, now);
-    const rowGroups = await UserAchievement.aggregate([
-      { $match: { ...inProgressFilter, 'window.key': { $in: candidateKeys } } },
-      {
-        $lookup: {
-          from: User.collection.name,
-          let: { userId: '$user' },
-          pipeline: [{ $match: { $expr: { $eq: ['$_id', '$$userId'] } } }, { $project: { timezone: 1 } }],
-          as: 'owner',
-        },
-      },
-      {
-        $group: {
-          _id: { windowKey: '$window.key', timezone: { $arrayElemAt: ['$owner.timezone', 0] } },
-          count: { $sum: 1 },
-        },
-      },
-    ]);
-
-    return rowGroups.reduce((total, { _id: group, count }) => {
-      const currentKey = getCurrentWindowKey(achievement.conditions, resolveTimeZone(group.timezone), now);
-      return group.windowKey === currentKey ? total + count : total;
-    }, 0);
+    const currentKey = getCurrentWindowKey(achievement.conditions);
+    return UserAchievement.countDocuments({ ...inProgressFilter, 'window.key': currentKey });
   }
 
   /**
@@ -611,13 +534,12 @@ export class UserAchievementService {
       const achievement = await Achievement.findOne({ _id: achievementId, isActive: true }).lean();
       if (!achievement) return { completedUsers: 0, pendingCompletions: 0 };
 
-      const now = new Date();
       const isSameWindow = achievement.conditions?.sameWindow === true;
       const reachedFilter = {
         achievement: achievement._id,
         status: { $ne: 'completed' },
         currentCount: { $gte: achievement.targetCount },
-        ...(isSameWindow && { 'window.key': { $in: await this._findCurrentWindowKeys(achievement.conditions, now) } }),
+        ...(isSameWindow && { 'window.key': getCurrentWindowKey(achievement.conditions) }),
       };
       const achievementById = new Map([[achievement._id.toString(), achievement]]);
       const deadline = startedAt + COMPLETION_TIME_BUDGET_MS;
@@ -632,18 +554,12 @@ export class UserAchievementService {
         const batchRows = await UserAchievement.find(batchFilter).sort({ _id: 1 }).limit(COMPLETION_BATCH_SIZE).lean();
         if (batchRows.length === 0) break;
 
-        const reachedRows = isSameWindow
-          ? await this._keepRowsInCurrentWindow(batchRows, achievement.conditions, now)
-          : batchRows;
-        for (let start = 0; start < reachedRows.length; start += COMPLETION_CONCURRENCY) {
+        for (let start = 0; start < batchRows.length; start += COMPLETION_CONCURRENCY) {
           if (Date.now() >= deadline) {
             budgetExhausted = true;
             break;
           }
-          const claims = await this._claimRows(
-            reachedRows.slice(start, start + COMPLETION_CONCURRENCY),
-            achievementById
-          );
+          const claims = await this._claimRows(batchRows.slice(start, start + COMPLETION_CONCURRENCY), achievementById);
           await this._notifyClaimedAchievements(claims);
           completedUsers += claims.length;
         }

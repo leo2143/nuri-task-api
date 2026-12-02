@@ -2,7 +2,7 @@ import chalk from 'chalk';
 import { JOB_REGISTRY } from './jobRegistry.js';
 import JobRun, { MAX_UNIT_ATTEMPTS } from '../../models/jobRunModel.js';
 import { LEASE_MS, runWorkUnit } from '../../services/cron/workUnitRunner.js';
-import { DEFAULT_TIMEZONE, getZonedParts, toLocalYmd } from '../../services/helpers/dateTime.js';
+import { getZonedParts, toLocalYmd } from '../../services/helpers/dateTime.js';
 import { BadRequestResponseModel, ErrorResponseModel, SuccessResponseModel } from '../../models/responseModel.js';
 
 /** Margen bajo los 60 s de `maxDuration` para empezar unidades nuevas. */
@@ -61,8 +61,8 @@ export function getDispatchInstant(hour, now) {
  * @returns {import('../../services/cron/workUnitRunner.js').WorkUnit[]}
  */
 export function planWorkUnits(dispatchInstant, now) {
-  const hour = getZonedParts(dispatchInstant, DEFAULT_TIMEZONE).hour;
-  const localDate = toLocalYmd(dispatchInstant, DEFAULT_TIMEZONE);
+  const hour = getZonedParts(dispatchInstant).hour;
+  const localDate = toLocalYmd(dispatchInstant);
 
   return Object.entries(JOB_REGISTRY)
     .filter(([, job]) => job.hour === hour)
@@ -79,7 +79,7 @@ export function planWorkUnits(dispatchInstant, now) {
  * @returns {Promise<import('../../services/cron/workUnitRunner.js').WorkUnit[]>}
  */
 export async function planRetryUnits(dispatchInstant, now, plannedUnits) {
-  const localDate = toLocalYmd(dispatchInstant, DEFAULT_TIMEZONE);
+  const localDate = toLocalYmd(dispatchInstant);
   const leaseExpiredBefore = new Date(now.getTime() - LEASE_MS);
   const incompleteStatus = {
     $or: [{ status: 'failed' }, { status: 'claimed', claimedAt: { $lt: leaseExpiredBefore } }],

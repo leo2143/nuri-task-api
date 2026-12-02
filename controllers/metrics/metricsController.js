@@ -1,5 +1,4 @@
 import { MetricsService } from '../../services/metricsService.js';
-import { getRequestUser } from '../../middlewares/requestUser.js';
 
 /**
  * Controlador para manejar las peticiones HTTP relacionadas con Metrics
@@ -51,8 +50,7 @@ export class MetricsController {
   static async checkAndUpdateStreaks(req, res) {
     try {
       const userId = req.userId;
-      const user = await getRequestUser(req);
-      const result = await MetricsService.checkAndUpdateStreaks(userId, { timezone: user?.timezone });
+      const result = await MetricsService.checkAndUpdateStreaks(userId);
       res.status(result.status).json(result);
     } catch (error) {
       console.error('Error al verificar rachas:', error);
@@ -69,8 +67,7 @@ export class MetricsController {
   static async getCurrentStreak(req, res) {
     try {
       const userId = req.userId;
-      const user = await getRequestUser(req);
-      const result = await MetricsService.getCurrentStreak(userId, { timezone: user?.timezone });
+      const result = await MetricsService.getCurrentStreak(userId);
       res.status(result.status).json(result);
     } catch (error) {
       console.error('Error al obtener racha actual:', error);

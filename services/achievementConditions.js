@@ -19,11 +19,11 @@ function toMinutesOfDay(hourMinute) {
  */
 const CONDITION_EVALUATORS = {
   /**
-   * Franja local `[start, end)`: el inicio se incluye, el fin no. Si start > end la franja cruza la medianoche.
-   * Se evalúa por hora de pared local del instante del evento.
+   * Franja ART `[start, end)`: el inicio se incluye, el fin no. Si start > end la franja cruza la medianoche.
+   * Se evalúa por la hora de pared ART del instante del evento.
    */
-  timeWindow({ start, end }, { occurredAt, timezone }) {
-    const minutesOfDay = localMinutesOfDay(occurredAt, timezone);
+  timeWindow({ start, end }, { occurredAt }) {
+    const minutesOfDay = localMinutesOfDay(occurredAt);
     const startMinutes = toMinutesOfDay(start);
     const endMinutes = toMinutesOfDay(end);
 
@@ -41,34 +41,32 @@ const CONDITION_EVALUATORS = {
 
 /**
  * Identidad de la instancia de franja a la que pertenece el evento (`YYYY-MM-DD`, ordenable como string).
- * Con franja es la fecha local en que EMPEZÓ la franja; sin franja, el día calendario local del usuario.
+ * Con franja es la fecha ART en que EMPEZÓ la franja; sin franja, el día calendario ART.
  * @param {{start: string, end: string}|undefined} timeWindow
  * @param {EvaluationContext} context
  * @returns {string}
  */
-function getWindowKey(timeWindow, { occurredAt, timezone }) {
-  const localDay = toLocalYmd(occurredAt, timezone);
+function getWindowKey(timeWindow, { occurredAt }) {
+  const localDay = toLocalYmd(occurredAt);
   if (!timeWindow) return localDay;
 
   const crossesMidnight = toMinutesOfDay(timeWindow.start) > toMinutesOfDay(timeWindow.end);
-  const startedBeforeMidnight = localMinutesOfDay(occurredAt, timezone) >= toMinutesOfDay(timeWindow.start);
+  const startedBeforeMidnight = localMinutesOfDay(occurredAt) >= toMinutesOfDay(timeWindow.start);
   return crossesMidnight && !startedBeforeMidnight ? addDaysToYmd(localDay, -1) : localDay;
 }
 
 /**
- * Instancia de franja vigente para un usuario "ahora".
+ * Instancia de franja vigente "ahora".
  * @param {Object|null|undefined} conditions - Condiciones de un logro con `sameWindow`
- * @param {string} timezone - Zona IANA del usuario
  * @param {Date} [now]
  * @returns {string}
  */
-export function getCurrentWindowKey(conditions, timezone, now = new Date()) {
-  return getWindowKey(conditions?.timeWindow, { occurredAt: now, timezone });
+export function getCurrentWindowKey(conditions, now = new Date()) {
+  return getWindowKey(conditions?.timeWindow, { occurredAt: now });
 }
 
 /**
- * Evalúa las condiciones de un logro contra un evento. Es pura: solo usa el instante del servidor (`occurredAt`) y la
- * zona del usuario.
+ * Evalúa las condiciones de un logro contra un evento. Es pura: solo usa el instante del servidor (`occurredAt`).
  * Las condiciones se combinan con AND. Un logro sin condiciones siempre pasa.
  * @param {Object|null|undefined} conditions - `{ timeWindow?, sameWindow?, maxDurationHours? }`
  * @param {EvaluationContext} context
@@ -76,7 +74,6 @@ export function getCurrentWindowKey(conditions, timezone, now = new Date()) {
  *
  * @typedef {Object} EvaluationContext
  * @property {Date} occurredAt - Instante del evento: `completedAt` de la tarea o `firstCompletedAt` de la meta
- * @property {string} timezone - Zona IANA del usuario
  * @property {Date|null} [startedAt] - Inicio del ciclo medido (`createdAt` de la meta), para `maxDurationHours`
  */
 export function evaluateAchievementConditions(conditions, context) {
@@ -92,13 +89,4 @@ export function evaluateAchievementConditions(conditions, context) {
     passes: true,
     windowKey: activeConditions.sameWindow === true ? getWindowKey(activeConditions.timeWindow, context) : null,
   };
-}
-
-/**
- * Indica si un logro necesita la zona del usuario para evaluarse.
- * @param {Object|null|undefined} conditions
- * @returns {boolean}
- */
-export function conditionsNeedTimezone(conditions) {
-  return Boolean(conditions?.timeWindow) || conditions?.sameWindow === true;
 }
