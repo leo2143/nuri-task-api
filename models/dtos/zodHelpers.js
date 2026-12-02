@@ -50,7 +50,7 @@ export const emailField = z
   .email('Email inválido');
 
 /**
- * Query string o boolean → boolean. No usar Boolean() ("false" sería true).
+ * Query string o boolean → boolean.
  */
 export function toQueryBoolean(value) {
   return value === true || value === 'true';

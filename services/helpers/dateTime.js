@@ -3,7 +3,7 @@
  * (dueDate, `YYYY-MM-DDT12:00:00Z`) se leen como su Y-M-D UTC. Los días son claves `YYYY-MM-DD`, nunca ms / 24h.
  */
 
-/** Zona del producto: Argentina (ART, UTC-3 sin horario de verano). */
+/** Zona del producto: Argentina*/
 export const DEFAULT_TIMEZONE = 'America/Argentina/Buenos_Aires';
 
 export const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -35,7 +35,6 @@ export function getZonedParts(instant) {
     year: parts.year,
     month: parts.month,
     day: parts.day,
-    // Algunos ICU devuelven 24 a medianoche con h23
     hour: parts.hour === 24 ? 0 : parts.hour,
     minute: parts.minute,
     second: parts.second,
