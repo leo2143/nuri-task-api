@@ -366,7 +366,6 @@ No se usa `skip/limit` (página 3 = escanear 2 páginas). Se usa el `_id` del ú
 | POST | `/api/users/reset-password` | RL-IP | UsersController.resetPassword |
 | PUT | `/api/users/change-password` | JWT | UsersController.changePassword |
 | GET | `/api/user/profile` | JWT | UsersController.getProfile |
-| PUT | `/api/user/timezone` | JWT | UsersController.updateTimezone |
 | PUT | `/api/user/profile-image` | JWT | UsersController.updateProfileImage |
 | DELETE | `/api/user/profile-image` | JWT | UsersController.deleteProfileImage |
 | PUT | `/api/user/onboarding-complete` | JWT | UsersController.completeOnboarding |
@@ -430,7 +429,7 @@ No se usa `skip/limit` (página 3 = escanear 2 páginas). Se usa el `_id` del ú
 | DELETE | `/api/push/unsubscribe` | JWT | PushController.unsubscribe |
 | GET | `/api/push/vapid-key` | — | PushController.getVapidKey |
 | GET | `/api/cron/dispatch` | Cron | CronDispatcher.dispatch (`?h=0..23`, `dryRun=1` fuera de producción) |
-| GET | `/api/cron/:jobName` | Cron | CronController.run (corrida manual; jobs en `controllers/cron/jobRegistry.js`, `?timezone=`) |
+| GET | `/api/cron/:jobName` | Cron | CronController.run (corrida manual; jobs en `controllers/cron/jobRegistry.js`) |
 | GET | `/api/notifications/unread-count` | JWT | NotificationController.getUnreadCount |
 | GET | `/api/notifications` | JWT | NotificationController.getAll |
 | PATCH | `/api/notifications/read-all` | JWT | NotificationController.markAllAsRead |
@@ -591,17 +590,14 @@ Editar título, descripción, fecha límite y prioridad de la meta sigue permiti
 
 ### Fechas y zonas horarias
 
-Cada usuario tiene una zona IANA (`User.timezone`, con índice). Los usuarios sin zona resuelven a `DEFAULT_TIMEZONE` (`America/Argentina/Buenos_Aires`, "ART"); los datos existentes ya se migraron a esa zona. Toda la aritmética de fechas vive en `services/helpers/dateTime.js`.
+El producto apunta a Argentina: todo el sistema usa una sola zona fija, `DEFAULT_TIMEZONE` (`America/Argentina/Buenos_Aires`, "ART", UTC-3 sin horario de verano). No hay zona por usuario. Toda la aritmética de fechas vive en `services/helpers/dateTime.js` y resuelve la zona con `Intl`, no con aritmética de UTC-3.
 
-- **Dos tipos de fecha que no se mezclan.** Los *instantes* (`createdAt`, `completedAt`) se resuelven en la zona del usuario. Las *fechas flotantes* (`dueDate`, guardada como `YYYY-MM-DDT12:00:00Z`) se comparan y muestran como su Y-M-D, sin corrimiento (`toFloatingYmd`, `getFloatingDayRange`).
-- **Días como claves `YYYY-MM-DD`.** `toLocalYmd`, `addDaysToYmd` y `diffYmdDays` operan sobre claves de calendario, nunca dividen milisegundos por 24 h (un día local dura 23 o 25 horas en los cambios de horario). `getLocalDayRange(ymd, tz)` devuelve `[inicio, fin)` del día local; `zonedTimeToInstant` resuelve el desfase en el instante objetivo con dos pasadas, así soporta +05:30, +05:45, +14 y horas inexistentes por horario de verano.
-- **Captura.** El APP manda la zona del dispositivo (`Intl.DateTimeFormat().resolvedOptions().timeZone`) en login, registro, Google y verify-email (`?timezone=`), y la re-sincroniza con `PUT /api/user/timezone` cuando difiere. No hay selección manual.
-- **Validación leniente.** `isValidTimeZone` acepta solo zonas con región (letras primero y al menos una `/`), descarta `Etc/*`, `UTC`, `GMT`, `Z` y offsets (`+05:00`, `UTC+5`) y exige que `Intl` la reconozca. Un valor inválido se descarta, nunca falla la request y nunca pisa el valor guardado. `PUT /api/user/timezone` responde `{ timezone, updated }`; sin campo `timezone` devuelve 400.
-- **Grafías y clave canónica.** Lo que se guarda es la forma que devuelve `Intl` (`canonicalTimeZone`), que depende del ICU del runtime (por ejemplo Kolkata puede resolverse como `Asia/Calcutta`), por eso nunca se escribe una grafía a mano y `package.json` fija `engines.node`. La clave canónica sirve **solo** para igualdad y agrupación, nunca como valor de consulta: las consultas por zona deben matchear todas las grafías guardadas. Dos grafías de una misma zona no disparan una re-sincronización.
+- **Dos tipos de fecha que no se mezclan.** Los *instantes* (`createdAt`, `completedAt`) se resuelven en ART. Las *fechas flotantes* (`dueDate`, guardada como `YYYY-MM-DDT12:00:00Z`) se comparan y muestran como su Y-M-D, sin corrimiento (`toFloatingYmd`, `getFloatingDayRange`).
+- **Días como claves `YYYY-MM-DD`.** `toLocalYmd`, `addDaysToYmd` y `diffYmdDays` operan sobre claves de calendario, nunca dividen milisegundos por 24 h. `getLocalDayRange(ymd)` devuelve `[inicio, fin)` del día ART y `zonedTimeToInstant` convierte una hora de pared ART en un instante UTC.
 
 ### Fecha límite (`dueDate`)
 
-Es una fecha flotante: el servidor la normaliza a `YYYY-MM-DDT12:00:00Z` con el día de calendario que mandó el cliente (primeros 10 caracteres, `normalizeDueDate`), nunca con el día UTC de un instante corrido. La validación de que no sea pasada vive solo en los DTOs de creación y compara días calendario contra el "hoy" del usuario (`getRequestTodayYmd` lee la zona de `req.userDoc`; un usuario sin zona usa la de producto). En los updates el servicio la valida únicamente si el valor entrante cambia respecto del guardado, con el mismo "hoy" del usuario, así editar el título de una meta o tarea ya vencida (por ejemplo una meta completada) funciona. Cambiar el estado de una meta nunca valida la fecha. Los jobs de notificación comparan la fecha límite como Y-M-D contra el día local del usuario (`getFloatingDayRange`), sin conversión de zona.
+Es una fecha flotante: el servidor la normaliza a `YYYY-MM-DDT12:00:00Z` con el día de calendario que mandó el cliente (primeros 10 caracteres, `normalizeDueDate`), nunca con el día UTC de un instante corrido. La validación de que no sea pasada vive solo en los DTOs de creación y compara días calendario contra el "hoy" en ART (`getTodayYmd`, evaluado en cada validación). En los updates el servicio la valida únicamente si el valor entrante cambia respecto del guardado, con el mismo "hoy", así editar el título de una meta o tarea ya vencida (por ejemplo una meta completada) funciona. Cambiar el estado de una meta nunca valida la fecha. Los jobs de notificación comparan la fecha límite como Y-M-D contra el día ART (`getFloatingDayRange`), sin conversión de zona.
 
 ### Bloqueo de tareas
 
@@ -618,7 +614,7 @@ Efectos al completar: contadores de meta → `MetricsService.writeTaskMetrics` (
 | `task:goal-changed` | `TodoService.updateTodo` | suma 1, solo si la tarea pasa de una meta a OTRA (ambas no nulas y distintas); asignar o quitar la meta no cuenta. La respuesta lleva `meta.events` |
 | `streak:updated` | `MetricsService.afterActivityMetrics` | asigna el valor actual de la racha |
 
-`processEvent(trigger, userId, value, { occurredAt, startedAt, timezone })` evalúa las condiciones de cada logro activo con funciones puras (`services/achievementConditions.js`) y escribe el progreso con un pipeline de actualización atómico y upsert por `{ user, achievement }` (`services/helpers/achievementProgressPipeline.js`, driver nativo, MongoDB 4.2+). Solo cuenta el instante del SERVIDOR: `occurredAt` es el `completedAt` del reclamo de la tarea o el `firstCompletedAt` de la meta, nunca la hora de procesamiento ni una hora enviada por el cliente. La zona es la del usuario (se lee solo si alguna condición la necesita).
+`processEvent(trigger, userId, value, { occurredAt, startedAt })` evalúa las condiciones de cada logro activo con funciones puras (`services/achievementConditions.js`) y escribe el progreso con un pipeline de actualización atómico y upsert por `{ user, achievement }` (`services/helpers/achievementProgressPipeline.js`, driver nativo, MongoDB 4.2+). Solo cuenta el instante del SERVIDOR: `occurredAt` es el `completedAt` del reclamo de la tarea o el `firstCompletedAt` de la meta, nunca la hora de procesamiento ni una hora enviada por el cliente. Las franjas y los días se evalúan en ART.
 
 Condiciones (`conditions`, combinadas con AND; cada evento admite solo algunas, otras responden 400):
 
@@ -646,7 +642,7 @@ Completar una meta por `PUT` o `PATCH` pasa por el mismo camino (`GoalService._h
 
 ### Rachas
 
-Un día activo es un día local en el que se completó una tarea **o** una meta (los jobs de recencia corren por zona desde el dispatcher y reciben el día local de cada grupo). Se compara con claves `YYYY-MM-DD` (`services/helpers/streakDays.js`), nunca con milisegundos. Primera actividad → racha 1; día siguiente consecutivo → +1 y posible `bestStreak`; hueco > 1 día → la próxima actividad reinicia en 1; mismo día, o un día anterior por cambio de huso → no cambia y `lastActivityDay` no retrocede.
+Un día activo es un día local en el que se completó una tarea **o** una meta (los jobs de recencia corren desde el dispatcher y reciben el día ART del tick). Se compara con claves `YYYY-MM-DD` (`services/helpers/streakDays.js`), nunca con milisegundos. Primera actividad → racha 1; día siguiente consecutivo → +1 y posible `bestStreak`; hueco > 1 día → la próxima actividad reinicia en 1; mismo día o un día anterior → no cambia y `lastActivityDay` no retrocede.
 
 La escritura es **una sola operación atómica** (`findOneAndUpdate` con pipeline de agregación, `services/helpers/metricsActivityPipeline.js`): actualiza racha, contadores, `lastActivityDay` y la fila de `history` del día, tanto para tareas como para metas. Solo se reintenta si el driver nunca envió la escritura (`runWriteRetryingOnlyIfUnsent`), así un reintento no cuenta dos veces. Requiere MongoDB 4.2 o superior.
 
@@ -704,44 +700,46 @@ Verificación, reset y confirmación de cambio de clave. `FRONTEND_URL` (o `http
 
 ### Cron (Vercel)
 
-Vercel Hobby solo admite crons diarios, así que [`vercel.json`](vercel.json) declara **24 crons** que apuntan a un único dispatcher: `0 H * * *` → `GET /api/cron/dispatch?h=H` para H = 0..23 (hora UTC). Cada tick decide qué jobs tocan en cada zona horaria. Hobby permite 100 crons por proyecto y puede disparar cada uno en cualquier minuto de su hora.
+Vercel Hobby solo admite crons diarios, así que [`vercel.json`](vercel.json) declara **24 crons** que apuntan a un único dispatcher: `0 H * * *` → `GET /api/cron/dispatch?h=H` para H = 0..23 (hora UTC). Cada tick convierte su instante a la hora ART y corre los jobs que tocan en esa hora. Hobby permite 100 crons por proyecto y puede disparar cada uno en cualquier minuto de su hora.
 
 **Hora del tick.** `?h=H` del path (primaria); si falta, el header `x-vercel-cron-schedule` (`M H * * *`); si tampoco está, la hora UTC actual con un warning. Un `h` presente pero inválido responde 400 y no corre nada. El instante del tick es el último `H:00Z` anterior a `now`; un tick de más de 90 minutos se saltea (200).
 
-**Qué corre.** Los jobs viven en [`jobRegistry.js`](controllers/cron/jobRegistry.js) con su `localHour` (jobs por zona) o `utcHour` (global). Un job corre para una zona solo si en ese instante la hora local de la zona **es exactamente** `localHour` (sin rangos ni recuperación: una hora salteada por el horario de verano no corre ese día). Los usuarios se agrupan por zona canónica, pero se consultan por **todas** las grafías guardadas; los usuarios sin zona y los valores que `Intl` rechaza caen en el grupo de producto (ART).
+**Qué corre.** Los jobs viven en [`jobRegistry.js`](controllers/cron/jobRegistry.js) con su `hour` (hora ART, 0-23). Un job corre solo si en ese instante la hora ART **es exactamente** `hour`; el día de la unidad (`localDate`) es el día ART del tick. Cada job recorre a todos los usuarios.
 
-| Job | Hora local | Tipo |
-|-----|-----------|------|
-| `due-tasks` | 00:00 | `due_task` |
-| `due-goals` | 01:00 | `due_goal` |
-| `overdue-tasks` | 03:00 | `overdue_task` |
-| `overdue-goals` | 06:00 | `overdue_goal` |
-| `empty-goals` | 07:00 | `empty_goal` |
-| `stalled-goals` | 08:00 | `stalled_goal` |
-| `high-priority` | 09:00 | `high_priority_upcoming` |
-| `high-priority-goals` | 10:00 | `high_priority_upcoming_goal` |
-| `pause-too-long` | 11:00 | `pause_too_long` |
-| `inactivity` | 12:00 | `inactivity` |
-| `overdue-backlog` | 13:00 | `overdue_backlog` |
-| `moodboard-nudge` | 14:00 | `moodboard_nudge` |
-| `premium-nag` | 15:00 | `premium_nag` |
-| `day-recap` | 19:00 | `day_recap` |
+| Job | Hora ART | Tipo |
+|-----|----------|------|
+| `expire-notifications` | 02:00 (global) | — |
+| `due-tasks` | 10:00 | `due_task` |
+| `due-goals` | 11:00 | `due_goal` |
+| `overdue-tasks` | 12:00 | `overdue_task` |
+| `overdue-goals` | 13:00 | `overdue_goal` |
+| `empty-goals` | 14:00 | `empty_goal` |
+| `stalled-goals` | 14:00 | `stalled_goal` |
+| `high-priority` | 15:00 | `high_priority_upcoming` |
+| `high-priority-goals` | 15:00 | `high_priority_upcoming_goal` |
+| `pause-too-long` | 16:00 | `pause_too_long` |
+| `inactivity` | 17:00 | `inactivity` |
+| `overdue-backlog` | 18:00 | `overdue_backlog` |
+| `moodboard-nudge` | 19:00 | `moodboard_nudge` |
+| `premium-nag` | 19:00 | `premium_nag` |
 | `streak-risk` | 20:00 | `streak_risk` |
-| `expire-notifications` | 02:00 UTC (global) | — |
+| `day-recap` | 21:00 | `day_recap` |
 
-Cada job de zona recibe `{ userIds, timezone, localDate, now }`: un lote de hasta 500 usuarios, la zona del grupo, el día local del tick y el instante. Las ventanas de "n días" se calculan con días de calendario locales (`getLocalDayRange(addDaysToYmd(localDate, -n), tz)`), no con múltiplos de 24 h. Cambiar un horario es cambiar un número en el registro.
+Los push caen entre las 10:00 y las 21:00 ART: así son horas razonables en toda Latinoamérica. `expire-notifications` es global (no recorre usuarios) y no manda push.
 
-**Ledger e idempotencia.** [`JobRun`](models/jobRunModel.js) tiene una fila por (`job`, `timezone`, `localDate`), única; `timezone` es la clave canónica o `global`. La unidad se reclama con un insert atómico; si ya existe, solo se retoma (una operación atómica, que suma 1 a `attempts`) si quedó `failed` o su `claimed` tiene más de 90 s y no agotó los 3 intentos. `done` o un reclamo reciente se saltean. TTL de 30 días. Esto protege de entregas duplicadas del cron, no de fallos.
+Cada job por usuario recibe `{ userIds, localDate, now, deadline }`: un lote de hasta 500 usuarios (paginados por `_id`), el día ART del tick, el instante y el límite de tiempo. Las ventanas de "n días" se calculan con días de calendario (`getLocalDayRange(addDaysToYmd(localDate, -n))`), no con múltiplos de 24 h. Cambiar un horario es cambiar un número en el registro.
 
-**Reintentos dentro del día local.** Vercel no reintenta, así que el dispatcher lo hace: una unidad que falla o se corta por el deadline queda `failed` con un cursor (último usuario procesado, `JobRun.cursor`) y cada tick siguiente del mismo día local vuelve a planearla (una consulta por `localDate` + `status`), después de las unidades nuevas de la hora y mientras alcancen los 50 s (`MAX_DISPATCH_MS`) y queden al menos 10 s (`MIN_UNIT_BUDGET_MS`): con menos margen la unidad no se reclama: un reintento no gasta intento y espera al tick siguiente, pero una unidad nueva de la hora no tiene registro en el ledger y se pierde ese día. Si el deadline corta el envío de push de un lote, ese lote no avanza el cursor y la unidad termina `failed`: la retomada lo rehace (la dedup evita notificaciones repetidas y los pendientes se empujan). Cada unidad tiene como máximo 3 intentos seguidos sin avanzar (`JobRun.attempts`, `MAX_UNIT_ATTEMPTS`; guardar el cursor vuelve el contador a 1); al agotarse se registra en error una sola vez, la unidad queda `exhausted` (también cuando la función murió en el último intento: el siguiente tick la marca y la registra) y no se vuelve a planear. Si planear los reintentos falla, el dispatcher lo registra y corre igual las unidades nuevas. La retomada continúa desde el cursor; pasado el día local una unidad incompleta se pierde. Si algo falló o quedó sin correr el dispatcher responde 500 (solo se ve en los logs de cron). Se acepta a la escala actual: perder un push no afecta rachas ni logros.
+**Ledger e idempotencia.** [`JobRun`](models/jobRunModel.js) (colección `job_runs`) tiene una fila por (`job`, `localDate`), única. La unidad se reclama con un insert atómico; si ya existe, solo se retoma (una operación atómica, que suma 1 a `attempts`) si quedó `failed` o su `claimed` tiene más de 90 s (lease) y no agotó los 3 intentos. `done` o un reclamo reciente se saltean. TTL de 30 días. Esto protege de entregas duplicadas del cron, no de fallos.
+
+**Reintentos dentro del día ART.** Vercel no reintenta, así que el dispatcher lo hace: una unidad que falla o se corta por el deadline queda `failed` con un cursor (último usuario procesado, `JobRun.cursor`) y cada tick siguiente del mismo día ART vuelve a planearla (una consulta por `localDate`), después de las unidades nuevas de la hora y mientras alcancen los 50 s (`MAX_DISPATCH_MS`) y queden al menos 10 s (`MIN_UNIT_BUDGET_MS`): con menos margen la unidad no se reclama: un reintento no gasta intento y espera al tick siguiente, pero una unidad nueva de la hora no tiene registro en el ledger y se pierde ese día. Si el deadline corta el envío de push de un lote, ese lote no avanza el cursor y la unidad termina `failed`: la retomada lo rehace (la dedup evita notificaciones repetidas y los pendientes se empujan). Cada unidad tiene como máximo 3 intentos seguidos sin avanzar (`JobRun.attempts`, `MAX_UNIT_ATTEMPTS`; guardar el cursor vuelve el contador a 1); al agotarse se registra en error una sola vez, la unidad queda `exhausted` (también cuando la función murió en el último intento: el siguiente tick la marca y la registra) y no se vuelve a planear. Si planear los reintentos falla, el dispatcher lo registra y corre igual las unidades nuevas. La retomada continúa desde el cursor; pasado el día ART una unidad incompleta se pierde. Si algo falló o quedó sin correr el dispatcher responde 500 (solo se ve en los logs de cron). Se acepta a la escala actual: perder un push no afecta rachas ni logros.
 
 **Push pendiente (at-least-once).** Los jobs programados guardan la notificación con `pushSentAt: null` (explícito; las demás notificaciones no llevan el campo, y un índice parcial `{type, userId, createdAt}` solo cubre las pendientes). Después de cada lote el runner empuja los pendientes del tipo del job, **aunque el job no haya creado nada**: el payload se rearma desde la notificación guardada. `pushSentAt` se marca si se entregó, si el usuario no tiene suscripciones o si todos los fallos fueron permanentes (404/410); si hubo un fallo transitorio, o VAPID no está configurado, queda pendiente. Si la función muere entre el envío y la marca, el próximo intento puede repetir ese push.
 
-**Corrida manual.** `GET /api/cron/:jobName?timezone=` (Bearer `CRON_SECRET`) corre el job ahora para los usuarios de esa zona (por defecto ART), fuera del ledger y sin respetar la hora local; también empuja los pendientes. Una zona inválida responde 400. Puede coincidir con un tick de la misma unidad: la dedup por usuario, tipo y día local evita notificaciones duplicadas y, en el peor caso, se repite un push.
+**Corrida manual.** `GET /api/cron/:jobName` (Bearer `CRON_SECRET`) corre el job ahora para todos los usuarios, fuera del ledger y sin respetar la hora del job; también empuja los pendientes. Puede coincidir con un tick de la misma unidad: la dedup por usuario, tipo y día ART evita notificaciones duplicadas y, en el peor caso, se repite un push.
 
 **dryRun.** `/api/cron/dispatch?h=H&dryRun=1` (Bearer válido) solo se acepta cuando `VERCEL_ENV !== 'production'` (un preview puede apuntar a la base de producción). Resuelve la hora y las unidades y devuelve lo que correría: sin ledger, sin notificaciones, sin push.
 
-Las rachas no tienen cron de reinicio (se calculan al leer). Los jobs de recencia (`streak-risk`, `inactivity`, `day-recap`) leen las claves de día de `Metrics`. No se manda el mismo `type` más de una vez por usuario por día **local**. Los endpoints demo de administración corren los mismos jobs del registro para todos los usuarios en ART, sin ledger.
+Las rachas no tienen cron de reinicio (se calculan al leer). Los jobs de recencia (`streak-risk`, `inactivity`, `day-recap`) leen las claves de día de `Metrics`. No se manda el mismo `type` más de una vez por usuario por día **ART**. Los endpoints demo de administración corren los mismos jobs del registro para todos los usuarios en ART, sin ledger.
 
 **Rollout S3.** El mismo deploy lleva el dispatcher, el índice parcial de `pushSentAt` y el `vercel.json` de 24 crons. Antes de mergear: en un preview con Deployment Protection bypass, llamar `/api/cron/dispatch?h=H&dryRun=1` con el Bearer y confirmar la resolución de `?h`, la selección de unidades, que Vercel acepta el query string en el path del cron y que `maxDuration` 60 aplica con la config `builds` legada. Después del deploy, verificar el primer tick real en `JobRun`. Rollback: restaurar el `vercel.json` anterior desde git.
 

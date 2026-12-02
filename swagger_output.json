@@ -660,46 +660,10 @@
           "Users"
         ],
         "summary": "Obtiene el perfil del usuario autenticado",
-        "description": "Retorna: name, email, subscription (isActive, startDate, endDate), profileImageUrl, timezone",
+        "description": "Retorna: name, email, subscription (isActive, startDate, endDate), profileImageUrl",
         "responses": {
           "default": {
             "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ]
-      }
-    },
-    "/api/user/timezone": {
-      "put": {
-        "tags": [
-          "Users"
-        ],
-        "summary": "Sincroniza la zona horaria del usuario con la del dispositivo",
-        "description": "Una zona inválida se descarta y responde 200 sin cambios. Si la clave canónica es igual a la guardada no escribe nada. Responde { timezone, updated }.",
-        "parameters": [
-          {
-            "name": "body",
-            "in": "body",
-            "description": "Zona horaria IANA del dispositivo",
-            "required": true,
-            "schema": {
-              "type": "object",
-              "properties": {
-                "timezone": {
-                  "type": "string",
-                  "example": "America/Bogota"
-                }
-              }
-            }
-          }
-        ],
-        "responses": {
-          "500": {
-            "description": "Internal Server Error"
           }
         },
         "security": [
@@ -787,17 +751,12 @@
           "Users"
         ],
         "summary": "Verifica el email del usuario mediante token",
-        "description": "Acepta ?timezone= (zona IANA del dispositivo, opcional; una inválida se descarta).",
+        "description": "",
         "parameters": [
           {
             "name": "token",
             "in": "path",
             "required": true,
-            "type": "string"
-          },
-          {
-            "name": "timezone",
-            "in": "query",
             "type": "string"
           }
         ],
