@@ -30,7 +30,7 @@ import { UpdateProfileImageDto } from '../models/dtos/users/UpdateProfileImageDt
 import { UserAchievementService } from './userAchievementService.js';
 import { hasPremiumAccess } from './helpers/premiumAccess.js';
 import { CloudinaryService } from './cloudinaryService.js';
-import { deleteUserOwnedDocuments } from './helpers/userOwnedDocuments.js';
+import { deleteUserOwnedDocuments, findUserImageUrls } from './helpers/userOwnedDocuments.js';
 import { MercadoPagoService } from './mercadoPagoService.js';
 
 dotenv.config();
@@ -477,8 +477,13 @@ export class UserService {
         return new NotFoundResponseModel(`No se encontró el usuario con el id: ${id} en la base de datos`);
       }
 
+      const imageUrls = await findUserImageUrls(user);
+
       await deleteUserOwnedDocuments(user._id);
       await User.findByIdAndDelete(user._id);
+
+      // Sin los documentos, las imágenes ya no están referenciadas
+      await Promise.allSettled(imageUrls.map(url => CloudinaryService.deleteUnusedImage(url)));
 
       return new SuccessResponseModel(
         { _id: user._id, email: user.email, name: user.name },

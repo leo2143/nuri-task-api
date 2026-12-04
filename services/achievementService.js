@@ -331,6 +331,10 @@ export class AchievementService {
         return new NotFoundResponseModel('Plantilla de logro no encontrada');
       }
 
+      if (achievement.imageUrl) {
+        await CloudinaryService.deleteUnusedImage(achievement.imageUrl);
+      }
+
       return new SuccessResponseModel(achievement, 'Plantilla de logro eliminada correctamente');
     } catch (error) {
       return ErrorHandler.handleDatabaseError(error, 'eliminar plantilla de logro');
