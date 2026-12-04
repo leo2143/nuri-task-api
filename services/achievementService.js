@@ -16,6 +16,7 @@ import { SuccessResponseModel, CreatedResponseModel } from '../models/responseMo
 import { CreateAchievementDto, UpdateAchievementDto, AchievementFilterDto } from '../models/dtos/achievements/index.js';
 import { ErrorHandler } from './helpers/errorHandler.js';
 import { UserAchievementService } from './userAchievementService.js';
+import { CloudinaryService } from './cloudinaryService.js';
 import mongoose from 'mongoose';
 
 /**
@@ -217,6 +218,10 @@ export class AchievementService {
           : new NotFoundResponseModel('Plantilla de logro no encontrada');
       }
       const { achievement } = outcome;
+
+      if (existing.imageUrl && existing.imageUrl !== achievement.imageUrl) {
+        await CloudinaryService.deleteUnusedImage(existing.imageUrl);
+      }
 
       const pendingCompletions = await this.#completeIfTargetChanged(existing, cleanData, startedAt);
 

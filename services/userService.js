@@ -444,8 +444,14 @@ export class UserService {
         delete cleanData.isSubscribed;
       }
 
+      const oldImageUrl = user.profileImageUrl;
+
       Object.assign(user, cleanData);
       await user.save();
+
+      if (oldImageUrl && oldImageUrl !== user.profileImageUrl) {
+        await CloudinaryService.deleteUnusedImage(oldImageUrl);
+      }
 
       if (isSubscriptionToggled && hasPremiumAccess(user)) {
         await UserAchievementService.notifyEarnedPremiumAchievements(user._id);
