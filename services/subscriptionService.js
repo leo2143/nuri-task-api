@@ -94,6 +94,7 @@ export class SubscriptionService {
         startDate: null,
         endDate: null,
         mercadoPagoId: null,
+        welcomePending: false,
       };
 
       try {
@@ -137,6 +138,24 @@ export class SubscriptionService {
     }
   }
 
+  /**
+   * Marca como vista la bienvenida Premium del usuario.
+   * @param {string} userId
+   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>}
+   */
+  static async acknowledgeWelcome(userId) {
+    try {
+      const { matchedCount } = await User.updateOne({ _id: userId }, { $set: { 'subscription.welcomePending': false } });
+      if (!matchedCount) {
+        return new NotFoundResponseModel('Usuario no encontrado');
+      }
+
+      return new SuccessResponseModel(null, 'Bienvenida confirmada');
+    } catch (error) {
+      return ErrorHandler.handleDatabaseError(error, 'confirmar bienvenida');
+    }
+  }
+
   static async processWebhook(type, dataId) {
     if (type === 'subscription_preapproval') {
       return this.#handleSubscriptionUpdate(dataId);
@@ -153,6 +172,11 @@ export class SubscriptionService {
 
   static #subscriptionAlreadyApplied(user, isActive, mercadoPagoId) {
     return user.subscription?.isActive === isActive && user.subscription?.mercadoPagoId === mercadoPagoId;
+  }
+
+  /** La bienvenida queda pendiente en la activación y se conserva mientras siga activa y sin confirmar. */
+  static #shouldPendWelcome(user, isActive) {
+    return isActive && (!user.subscription?.isActive || Boolean(user.subscription?.welcomePending));
   }
 
   /**
@@ -190,6 +214,7 @@ export class SubscriptionService {
           startDate: isActive ? new Date(mpData.date_created) : userByRef.subscription?.startDate,
           endDate: null,
           mercadoPagoId: subscriptionId,
+          welcomePending: this.#shouldPendWelcome(userByRef, isActive),
         };
         await this.#saveUserWithRetry(userByRef);
         await this.#sendPremiumSummaryIfActive(userByRef._id, isActive);
@@ -213,6 +238,7 @@ export class SubscriptionService {
       startDate: isActive ? new Date(mpData.date_created) : user.subscription?.startDate,
       endDate: null,
       mercadoPagoId: subscriptionId,
+      welcomePending: this.#shouldPendWelcome(user, isActive),
     };
     await this.#saveUserWithRetry(user);
     await this.#sendPremiumSummaryIfActive(user._id, isActive);

@@ -28,4 +28,13 @@ export const setupSubscriptionRoutes = app => {
     }] */
     return SubscriptionController.getStatus(req, res);
   });
+
+  app.put('/api/subscription/welcome-seen', validateToken, (req, res) => {
+    // #swagger.tags = ['Subscription']
+    // #swagger.summary = 'Marca como vista la bienvenida Premium'
+    /* #swagger.security = [{
+         "bearerAuth": []
+    }] */
+    return SubscriptionController.acknowledgeWelcome(req, res);
+  });
 };
