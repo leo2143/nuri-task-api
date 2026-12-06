@@ -56,6 +56,11 @@ const userSchema = new mongoose.Schema({
       type: String,
       default: null,
     },
+    // Pendiente de mostrar la bienvenida Premium; la fija el webhook al activar y se limpia al confirmarla
+    welcomePending: {
+      type: Boolean,
+      default: false,
+    },
   },
   resetPasswordToken: {
     type: String,

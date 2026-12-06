@@ -15,4 +15,9 @@ export class SubscriptionController {
     const result = await SubscriptionService.getSubscriptionStatus(req.userId);
     res.status(result.status).json(result);
   }
+
+  static async acknowledgeWelcome(req, res) {
+    const result = await SubscriptionService.acknowledgeWelcome(req.userId);
+    res.status(result.status).json(result);
+  }
 }
