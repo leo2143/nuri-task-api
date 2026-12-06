@@ -527,15 +527,29 @@ export class GoalService {
 
       const parentGoalId = goal.parentGoalId;
 
-      const now = new Date();
-      await Todo.updateMany({ GoalId: goalId, userId, deleted_at: null }, { deleted_at: now });
+      // Las submetas pasan a la meta padre, o quedan como raíz si no hay padre
+      const subGoals = await Goal.find({ parentGoalId: goalId, userId }).select('_id').lean();
+      const subGoalIds = subGoals.map(subGoal => subGoal._id);
+      if (subGoalIds.length > 0) {
+        await Goal.updateMany({ _id: { $in: subGoalIds } }, { $set: { parentGoalId: parentGoalId ?? null } });
+      }
 
-      goal.deleted_at = now;
+      const now = new Date();
       try {
-        await goal.save();
-      } catch (saveError) {
-        await Todo.updateMany({ GoalId: goalId, userId, deleted_at: now }, { $set: { deleted_at: null } });
-        throw saveError;
+        await Todo.updateMany({ GoalId: goalId, userId, deleted_at: null }, { deleted_at: now });
+
+        goal.deleted_at = now;
+        try {
+          await goal.save();
+        } catch (saveError) {
+          await Todo.updateMany({ GoalId: goalId, userId, deleted_at: now }, { $set: { deleted_at: null } });
+          throw saveError;
+        }
+      } catch (deleteError) {
+        if (subGoalIds.length > 0) {
+          await Goal.updateMany({ _id: { $in: subGoalIds } }, { $set: { parentGoalId: goalId } });
+        }
+        throw deleteError;
       }
 
       if (parentGoalId) {
