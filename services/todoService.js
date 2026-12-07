@@ -1,13 +1,12 @@
 import Todo from '../models/todoModel.js';
 import Goal from '../models/goalsModel.js';
-import User from '../models/userModel.js';
 import { MetricsService } from './metricsService.js';
 import { UserAchievementService } from './userAchievementService.js';
 import {
   NotFoundResponseModel,
   ErrorResponseModel,
   BadRequestResponseModel,
-  ForbiddenResponseModel,
+  ConflictResponseModel,
 } from '../models/responseModel.js';
 import { SuccessResponseModel, CreatedResponseModel } from '../models/responseModel.js';
 import { CreateTodoDto, UpdateTodoDto, UpdateTodoStateDto, TodoFilterDto } from '../models/dtos/todo/index.js';
@@ -21,6 +20,8 @@ import { buildCompletionEvents, emptyCompletionEvents } from './helpers/completi
 import chalk from 'chalk';
 
 const CONFIRMED_TODO_MESSAGE = 'Esta tarea ya fue confirmada y no se puede modificar';
+const COMPLETED_GOAL_DELETE_MESSAGE =
+  'Esta meta ya está completada. Reabrila desde su detalle para eliminar sus tareas.';
 
 /**
  * Servicio para manejar la lógica de negocio de tareas (todos)
@@ -62,8 +63,8 @@ export class TodoService {
    * @param {string} userId - ID del usuario autenticado
    * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con la lista resumida
    * de tareas o error
-   * Devuelve información mínima (id, title, completed, priority, dueDate, dates, goalId, goalTitle)
-   * Incluye el ID y título de la meta asociada si existe
+   * Devuelve información mínima (id, title, completed, priority, dueDate, dates, goalId, goalTitle, goalStatus)
+   * Incluye el ID, título y estado de la meta asociada si existe
    */
   static async getAllTodos(filters = {}, userId) {
     try {
@@ -78,7 +79,7 @@ export class TodoService {
       const sort = filterDto.toMongoSort();
 
       const todos = await Todo.find(query)
-        .populate('GoalId', 'title')
+        .populate('GoalId', 'title status')
         .select('title completed priority dueDate GoalId createdAt updatedAt')
         .sort(sort)
         .limit(filterDto.limit + 1)
@@ -97,6 +98,7 @@ export class TodoService {
           ...rest,
           goalId,
           goalTitle: todo.GoalId?.title || null,
+          goalStatus: todo.GoalId?.status || null,
         };
       });
 
@@ -348,11 +350,11 @@ export class TodoService {
   }
 
   /**
-   * Elimina una tarea del usuario autenticado
+   * Elimina una tarea del usuario autenticado, completada o no, salvo que su meta esté completada
    * @param {string} id - ID de la tarea
    * @param {string} userId - ID del usuario autenticado
-   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ErrorResponseModel>} Respuesta con confirmación de
-   * eliminación o error
+   * @returns {Promise<SuccessResponseModel|NotFoundResponseModel|ConflictResponseModel|ErrorResponseModel>} Respuesta
+   * con confirmación de eliminación o error
    */
   static async deleteTodo(id, userId) {
     try {
@@ -361,14 +363,12 @@ export class TodoService {
         return new NotFoundResponseModel('No se encontró la tarea con el id: ' + id);
       }
 
-      if (todo.completed || todo.isLocked) {
-        const user = await User.findById(userId).select('isAdmin').lean();
-        if (!user?.isAdmin) {
-          return new ForbiddenResponseModel('Solo un administrador puede eliminar una tarea confirmada');
-        }
-      }
-
       const goalId = todo.GoalId;
+
+      // Una meta completada es de solo lectura: no se le borran tareas
+      if (goalId && (await Goal.exists({ _id: goalId, userId, status: 'completed' }))) {
+        return new ConflictResponseModel(COMPLETED_GOAL_DELETE_MESSAGE);
+      }
 
       todo.deleted_at = new Date();
       await todo.save();
