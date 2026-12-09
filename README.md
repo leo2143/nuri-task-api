@@ -396,7 +396,7 @@ ${resetToken}
 
 ## 📊 Datos de Prueba
 
-Seed para **desarrollo local** en `resources/moongo-scripts/`. Nunca lo importes en producción.
+Seed de datos de prueba en `resources/moongo-scripts/`.
 
 Importá en este orden (los documentos se referencian por `_id`):
 
