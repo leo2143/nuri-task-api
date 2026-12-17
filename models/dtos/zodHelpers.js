@@ -96,11 +96,11 @@ export const absentAsUndefined = schema =>
 export const booleanLikeField = absentAsUndefined(queryBooleanField.transform(toQueryBoolean).optional());
 
 export const priorityField = z.enum(['low', 'medium', 'high'], {
-  errorMap: () => ({ message: 'La prioridad debe ser una de: low, medium, high' }),
+  errorMap: () => ({ message: 'Contanos qué tan importante es para vos: baja, media o alta' }),
 });
 
 export const goalStatusField = z.enum(['active', 'paused', 'completed'], {
-  errorMap: () => ({ message: 'El estado debe ser uno de: active, paused, completed' }),
+  errorMap: () => ({ message: 'Contanos cómo va tu meta: activa, pausada o completada' }),
 });
 
 export const sortOrderField = z.enum(['asc', 'desc'], {

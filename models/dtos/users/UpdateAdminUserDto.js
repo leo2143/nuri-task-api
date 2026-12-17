@@ -8,6 +8,7 @@ import { z } from 'zod';
 export class UpdateAdminUserDto extends UpdateUserDto {
   static schema = UpdateUserDto.schema.extend({
     password: passwordField.optional(),
+    isAdmin: z.boolean({ invalid_type_error: 'isAdmin debe ser un valor booleano' }).optional(),
     isSubscribed: z.boolean({ invalid_type_error: 'isSubscribed debe ser un valor booleano' }).optional(),
     // null quita la imagen
     profileImageUrl: z.string().nullable().optional(),
@@ -16,6 +17,7 @@ export class UpdateAdminUserDto extends UpdateUserDto {
   constructor(data) {
     super(data);
     this.password = data.password;
+    this.isAdmin = data.isAdmin;
     this.isSubscribed = data.isSubscribed;
     this.profileImageUrl = data.profileImageUrl;
   }
@@ -26,6 +28,7 @@ export class UpdateAdminUserDto extends UpdateUserDto {
       email: this.email,
       profileImageUrl: this.profileImageUrl,
       password: this.password,
+      isAdmin: this.isAdmin,
       isSubscribed: this.isSubscribed,
     });
   }
@@ -35,6 +38,10 @@ export class UpdateAdminUserDto extends UpdateUserDto {
 
     if (this.password !== undefined) {
       parentData.password = this.password;
+    }
+
+    if (this.isAdmin !== undefined) {
+      parentData.isAdmin = this.isAdmin;
     }
 
     if (this.isSubscribed !== undefined) {

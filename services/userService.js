@@ -430,9 +430,14 @@ export class UserService {
         cleanData.password = await UserServiceHelpers.hashPassword(cleanData.password);
       }
 
-      const isSubscriptionToggled = cleanData.isSubscribed !== undefined;
+      // El form admin siempre manda isSubscribed: solo se toca la suscripción (y Mercado Pago) si cambia
+      const isSubscriptionToggled =
+        cleanData.isSubscribed !== undefined &&
+        cleanData.isSubscribed !== Boolean(user.subscription?.isActive);
 
-      if (cleanData.isSubscribed !== undefined) {
+      if (!isSubscriptionToggled) {
+        delete cleanData.isSubscribed;
+      } else {
         const subscriptionUpdate = await this._subscriptionFromAdminToggle(
           user.subscription,
           cleanData.isSubscribed
