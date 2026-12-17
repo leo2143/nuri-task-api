@@ -194,7 +194,7 @@ export class EmailService {
                       <li>Tu contraseña actual seguirá siendo válida</li>
                     </ul>
                   </div>
-                  <p>Si tienes algún problema, contáctanos respondiendo a este correo.</p>
+                  <p>Si tenés algún problema, contactanos respondiendo a este correo.</p>
                   <p>Saludos,<br /><strong>Equipo de Nuri Task</strong></p>
                 </div>
               </main>

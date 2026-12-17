@@ -67,7 +67,7 @@ export class UserService {
       try {
         await MercadoPagoService.cancelSubscription(existingMpId);
       } catch (error) {
-        return { error: ErrorHandler.handleDatabaseError(error, 'cancelar suscripción MercadoPago') };
+        return { error: ErrorHandler.handleDatabaseError(error, 'cancelar suscripción Mercado Pago') };
       }
     }
 
