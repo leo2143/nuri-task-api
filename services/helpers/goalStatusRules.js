@@ -5,6 +5,9 @@
 export const COMPLETED_GOAL_STATUS_MESSAGE =
   'Esta meta ya está completada. Si querés retomarla, reabrila desde su detalle.';
 
+export const COMPLETED_GOAL_EDIT_MESSAGE =
+  'Esta meta ya está completada. Reabrila desde su detalle para editarla. Si no ves el botón, actualizá la app.';
+
 /** true si el cambio de status es una reapertura (completed -> active). */
 export function isReopenTransition(currentStatus, nextStatus) {
   return currentStatus === 'completed' && nextStatus === 'active';

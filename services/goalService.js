@@ -27,6 +27,7 @@ import {
   getStatusTransitionError,
   getCompleteEligibilityError,
   isReopenTransition,
+  COMPLETED_GOAL_EDIT_MESSAGE,
 } from './helpers/goalStatusRules.js';
 import {
   getAncestorChain,
@@ -428,6 +429,11 @@ export class GoalService {
       }
 
       const cleanData = updateDto.toPlainObject();
+
+      // Una meta completada es de solo lectura: solo se acepta el cambio que la reabre
+      if (currentGoal.status === 'completed' && !isReopenTransition(currentGoal.status, cleanData.status)) {
+        return new ConflictResponseModel(COMPLETED_GOAL_EDIT_MESSAGE);
+      }
 
       // La fecha límite solo se valida si cambia
       const dueDateError = getDueDateChangeError(cleanData.dueDate, currentGoal.dueDate);
