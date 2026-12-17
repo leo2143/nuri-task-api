@@ -661,7 +661,7 @@ export class ScheduledNotificationService {
       return {
         userId: metric.userId.toString(),
         payload: {
-          title: 'Qué día',
+          title: '¡Qué día!',
           body: `Hoy cerraste ${this._describeDayActivity(todayRecord)}. Eso suma. Mañana seguimos.`,
           url: '/',
         },

@@ -25,7 +25,7 @@
     "imageUrl": "https://res.cloudinary.com/dpyqoux1t/image/upload/v1789874583/nuri-rayo_luuo7x.png"
   },
   {
-    "title": "Re-Ordenar",
+    "title": "Reordenar",
     "description": "Cambiaste la meta de una tarea",
     "targetCount": 1,
     "type": "task",
@@ -104,7 +104,7 @@
     "imageUrl": "https://res.cloudinary.com/dpyqoux1t/image/upload/v1789874583/nuri-premium_ihttcw.png"
   },
   {
-    "title": "Rio profundo",
+    "title": "Río profundo",
     "description": "Completaste 5 metas",
     "targetCount": 5,
     "type": "goal",
@@ -115,7 +115,7 @@
     "imageUrl": "https://res.cloudinary.com/dpyqoux1t/image/upload/v1789874583/nuri-premium_ihttcw.png"
   },
   {
-    "title": "Mar de Logro",
+    "title": "Mar de Logros",
     "description": "Completaste 50 metas",
     "targetCount": 50,
     "type": "goal",

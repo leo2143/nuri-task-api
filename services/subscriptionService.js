@@ -66,7 +66,7 @@ export class SubscriptionService {
 
       return new SuccessResponseModel(
         { init_point: mpSubscription.init_point },
-        'Redirigiendo a MercadoPago para completar el pago'
+        'Redirigiendo a Mercado Pago para completar el pago'
       );
     } catch (error) {
       console.error(chalk.red('Error al crear suscripción en MercadoPago:', error.message));
@@ -108,7 +108,7 @@ export class SubscriptionService {
             chalk.red(`Suscripción MP cancelada pero user=${userId} sigue isActive en Mongo.`),
             retryError
           );
-          return new ErrorResponseModel('La cancelación en MercadoPago se hizo, pero no pudimos actualizar tu cuenta. Reintentá.');
+          return new ErrorResponseModel('La cancelación en Mercado Pago se hizo, pero no pudimos actualizar tu cuenta. Reintentá.');
         }
       }
 
