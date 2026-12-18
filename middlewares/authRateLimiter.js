@@ -2,7 +2,8 @@ import { rateLimit } from 'express-rate-limit';
 import { ErrorResponseModel } from '../models/responseModel.js';
 
 const WINDOW_MS = 15 * 60 * 1000;
-const MAX_ATTEMPTS = 10;
+/** Intentos por ventana; se ajusta con AUTH_RATE_LIMIT_MAX (por defecto 10). */
+const MAX_ATTEMPTS = Number(process.env.AUTH_RATE_LIMIT_MAX) || 10;
 
 function sendTooManyRequests(_req, res) {
   res
