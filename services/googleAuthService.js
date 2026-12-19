@@ -7,6 +7,7 @@ import {
 } from '../models/responseModel.js';
 import { UserServiceHelpers } from './helpers/userServiceHelpers.js';
 import { ErrorHandler } from './helpers/errorHandler.js';
+import { getGoogleFirstName } from './helpers/userName.js';
 import { MoodboardService } from './moodboardService.js';
 import { GoogleLoginDto } from '../models/dtos/googleAuth/index.js';
 import dotenv from 'dotenv';
@@ -40,7 +41,7 @@ export class GoogleAuthService {
     return {
       googleId: payload.sub,
       email: payload.email,
-      name: payload.name,
+      name: getGoogleFirstName(payload),
       picture: payload.picture,
       emailVerified: payload.email_verified === true,
     };
