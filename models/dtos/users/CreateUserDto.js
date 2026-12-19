@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { EmailDto } from './EmailDto.js';
 import { passwordField, validateZod } from '../zodHelpers.js';
+import { USER_NAME_MAX_LENGTH } from '../../../services/helpers/userName.js';
 
 /**
  * DTO para crear un nuevo usuario
@@ -10,7 +11,8 @@ export class CreateUserDto extends EmailDto {
     name: z
       .string({ required_error: 'El nombre es requerido y debe ser un valor válido' })
       .trim()
-      .min(1, 'El nombre es requerido y debe ser un valor válido'),
+      .min(1, 'El nombre es requerido y debe ser un valor válido')
+      .max(USER_NAME_MAX_LENGTH, `El nombre no puede superar los ${USER_NAME_MAX_LENGTH} caracteres`),
     password: passwordField,
   });
 
