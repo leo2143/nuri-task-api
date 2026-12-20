@@ -1,5 +1,6 @@
 import { ForbiddenResponseModel } from '../models/responseModel.js';
 import { getRequestUser } from './requestUser.js';
+import { hasPremiumAccess } from '../services/helpers/premiumAccess.js';
 
 /**
  * Permite el acceso a admins y a usuarios con suscripción activa.
@@ -13,11 +14,7 @@ export const validateSubscription = async (req, res, next) => {
       return res.status(response.status).json(response);
     }
 
-    if (user.isAdmin) {
-      return next();
-    }
-
-    if (!user.subscription?.isActive) {
+    if (!hasPremiumAccess(user)) {
       const response = new ForbiddenResponseModel(
         'Acceso denegado. Se requiere suscripción activa para esta funcionalidad'
       );

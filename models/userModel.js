@@ -56,6 +56,11 @@ const userSchema = new mongoose.Schema({
       type: String,
       default: null,
     },
+    // Fecha de cancelación; mientras `endDate` no pase, la suscripción sigue vigente
+    cancelledAt: {
+      type: Date,
+      default: null,
+    },
     // Pendiente de mostrar la bienvenida Premium; la fija el webhook al activar y se limpia al confirmarla
     welcomePending: {
       type: Boolean,

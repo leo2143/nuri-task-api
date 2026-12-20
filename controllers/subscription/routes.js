@@ -13,7 +13,7 @@ export const setupSubscriptionRoutes = app => {
 
   app.post('/api/subscription/cancel', validateToken, (req, res) => {
     // #swagger.tags = ['Subscription']
-    // #swagger.summary = 'Cancela la suscripción premium'
+    // #swagger.summary = 'Cancela la renovación de la suscripción premium; el acceso sigue hasta el fin del período pagado'
     /* #swagger.security = [{
          "bearerAuth": []
     }] */

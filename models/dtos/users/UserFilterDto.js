@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { PaginationDto } from '../paginationDto.js';
+import { activeSubscriptionQuery } from '../../../services/helpers/premiumAccess.js';
 import { mergeValidations, optionalDateField, queryBooleanField, sortOrderField, toQueryBoolean, validateZod } from '../zodHelpers.js';
 
 /**
@@ -76,7 +77,11 @@ export class UserFilterDto extends PaginationDto {
     }
 
     if (this.isSubscribed !== undefined) {
-      query['subscription.isActive'] = toQueryBoolean(this.isSubscribed);
+      if (toQueryBoolean(this.isSubscribed)) {
+        query.$and = [activeSubscriptionQuery()];
+      } else {
+        query.$nor = [activeSubscriptionQuery()];
+      }
     }
 
     if (this.createdFrom !== undefined || this.createdTo !== undefined) {

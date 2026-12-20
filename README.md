@@ -101,6 +101,7 @@ Celebramos tus progresos y te acompañamos en el camino, con mensajes cálidos y
 **💎 Suscripción Premium**
 
 - Pago recurrente con Mercado Pago
+- Al cancelar se frena la renovación y el acceso sigue hasta el fin del período pagado
 - Funciones y logros exclusivos para usuarios Premium
 
 **🛠️ Panel de Administración**

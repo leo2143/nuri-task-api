@@ -28,7 +28,7 @@ import {
 } from '../models/dtos/users/index.js';
 import { UpdateProfileImageDto } from '../models/dtos/users/UpdateProfileImageDto.js';
 import { UserAchievementService } from './userAchievementService.js';
-import { hasPremiumAccess } from './helpers/premiumAccess.js';
+import { hasPremiumAccess, isSubscriptionActive, toSubscriptionView } from './helpers/premiumAccess.js';
 import { CloudinaryService } from './cloudinaryService.js';
 import { deleteUserOwnedDocuments, findUserImageUrls } from './helpers/userOwnedDocuments.js';
 import { MercadoPagoService } from './mercadoPagoService.js';
@@ -59,7 +59,8 @@ export class UserService {
    * Si apaga y hay preapproval, cancela en Mercado Pago.
    */
   static async _subscriptionFromAdminToggle(currentSubscription, isSubscribed) {
-    const current = currentSubscription || {};
+    // Una suscripción cancelada ya no tiene preapproval vivo ni datos reutilizables
+    const current = currentSubscription?.cancelledAt ? {} : currentSubscription || {};
     const existingMpId = current.mercadoPagoId ?? null;
     const nextActive = Boolean(isSubscribed);
 
@@ -78,6 +79,7 @@ export class UserService {
         startDate: nextActive ? current.startDate ?? new Date() : null,
         endDate: nextActive ? current.endDate ?? new Date(Date.now() + grantMs) : null,
         mercadoPagoId: nextActive ? existingMpId : null,
+        cancelledAt: null,
       },
     };
   }
@@ -108,6 +110,9 @@ export class UserService {
         .lean();
 
       const { results, meta } = filterDto.processPaginationResults(users);
+      for (const user of results) {
+        user.subscription = toSubscriptionView(user.subscription);
+      }
 
       if (results.length === 0) {
         return new NotFoundResponseModel('No se encontraron usuarios con los filtros aplicados');
@@ -155,6 +160,7 @@ export class UserService {
       }
 
       const userObj = user.toObject();
+      userObj.subscription = toSubscriptionView(userObj.subscription);
       const fullUser = await User.findById(userId).select('password');
       userObj.hasPassword = !!fullUser?.password;
 
@@ -433,7 +439,7 @@ export class UserService {
       // El form admin siempre manda isSubscribed: solo se toca la suscripción (y Mercado Pago) si cambia
       const isSubscriptionToggled =
         cleanData.isSubscribed !== undefined &&
-        cleanData.isSubscribed !== Boolean(user.subscription?.isActive);
+        cleanData.isSubscribed !== isSubscriptionActive(user.subscription);
 
       if (!isSubscriptionToggled) {
         delete cleanData.isSubscribed;

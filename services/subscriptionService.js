@@ -8,6 +8,7 @@ import {
 import { MercadoPagoService } from './mercadoPagoService.js';
 import { ErrorHandler } from './helpers/errorHandler.js';
 import { UserAchievementService } from './userAchievementService.js';
+import { isSubscriptionActive, toSubscriptionView } from './helpers/premiumAccess.js';
 import chalk from 'chalk';
 
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
@@ -28,7 +29,12 @@ export class SubscriptionService {
         return new NotFoundResponseModel('Usuario no encontrado');
       }
 
-      if (user.subscription?.isActive) {
+      if (isSubscriptionActive(user.subscription)) {
+        if (user.subscription.cancelledAt) {
+          return new BadRequestResponseModel(
+            'Tu Premium sigue activo hasta que termine el período pagado. Cuando termine, vas a poder suscribirte de nuevo'
+          );
+        }
         return new BadRequestResponseModel('Ya tenés una suscripción activa');
       }
 
@@ -81,19 +87,31 @@ export class SubscriptionService {
         return new NotFoundResponseModel('Usuario no encontrado');
       }
 
-      if (!user.subscription?.isActive) {
+      const { startDate, mercadoPagoId, cancelledAt } = user.subscription ?? {};
+      let endDate = user.subscription?.endDate ?? new Date();
+
+      if (!isSubscriptionActive(user.subscription)) {
         return new BadRequestResponseModel('No tenés una suscripción activa');
       }
 
-      if (user.subscription.mercadoPagoId) {
-        await MercadoPagoService.cancelSubscription(user.subscription.mercadoPagoId);
+      if (cancelledAt) {
+        return new BadRequestResponseModel('Tu suscripción ya está cancelada. Premium sigue activo hasta que termine el período pagado');
+      }
+
+      if (mercadoPagoId) {
+        const mpData = await MercadoPagoService.getSubscription(mercadoPagoId);
+        endDate = MercadoPagoService.computePaidThroughDate(mpData);
+        if (mpData.status !== 'cancelled') {
+          await MercadoPagoService.cancelSubscription(mercadoPagoId);
+        }
       }
 
       user.subscription = {
-        isActive: false,
-        startDate: null,
-        endDate: null,
-        mercadoPagoId: null,
+        isActive: true,
+        startDate,
+        endDate,
+        mercadoPagoId,
+        cancelledAt: new Date(),
         welcomePending: false,
       };
 
@@ -105,7 +123,7 @@ export class SubscriptionService {
           await user.save();
         } catch (retryError) {
           console.error(
-            chalk.red(`Suscripción MP cancelada pero user=${userId} sigue isActive en Mongo.`),
+            chalk.red(`Suscripción MP cancelada pero user=${userId} sigue sin cancelar en Mongo.`),
             retryError
           );
           return new ErrorResponseModel('La cancelación en Mercado Pago se hizo, pero no pudimos actualizar tu cuenta. Reintentá.');
@@ -113,7 +131,7 @@ export class SubscriptionService {
       }
 
       return new SuccessResponseModel(
-        { subscription: user.subscription },
+        { subscription: toSubscriptionView(user.subscription) },
         'Suscripción cancelada correctamente'
       );
     } catch (error) {
@@ -130,7 +148,7 @@ export class SubscriptionService {
       }
 
       return new SuccessResponseModel(
-        { subscription: user.subscription },
+        { subscription: toSubscriptionView(user.subscription) },
         'Estado de suscripción obtenido correctamente'
       );
     } catch (error) {
@@ -171,12 +189,17 @@ export class SubscriptionService {
   }
 
   static #subscriptionAlreadyApplied(user, isActive, mercadoPagoId) {
-    return user.subscription?.isActive === isActive && user.subscription?.mercadoPagoId === mercadoPagoId;
+    const hasStaleCancellation = isActive && Boolean(user.subscription?.cancelledAt);
+    return (
+      isSubscriptionActive(user.subscription) === isActive &&
+      user.subscription?.mercadoPagoId === mercadoPagoId &&
+      !hasStaleCancellation
+    );
   }
 
-  /** La bienvenida queda pendiente en la activación y se conserva mientras siga activa y sin confirmar. */
+  /** La bienvenida queda pendiente en la activación y se conserva mientras siga vigente y sin confirmar. */
   static #shouldPendWelcome(user, isActive) {
-    return isActive && (!user.subscription?.isActive || Boolean(user.subscription?.welcomePending));
+    return isActive && (!isSubscriptionActive(user.subscription) || Boolean(user.subscription?.welcomePending));
   }
 
   /**
@@ -196,36 +219,28 @@ export class SubscriptionService {
     }
   }
 
-  static async #handleSubscriptionUpdate(subscriptionId) {
-    const mpData = await MercadoPagoService.getSubscription(subscriptionId);
+  /** Aplica al usuario el estado del preapproval de MP. */
+  static async #applyPreapprovalStatus(user, subscriptionId, mpData) {
     const isActive = MP_STATUS_MAP[mpData.status] ?? false;
+    const current = user.subscription;
 
-    const user = await User.findOne({ 'subscription.mercadoPagoId': subscriptionId });
+    // Cancelación del preapproval vigente: conserva el acceso hasta el fin del período pagado
+    if (mpData.status === 'cancelled' && current?.mercadoPagoId === subscriptionId) {
+      if (current.cancelledAt) return true;
 
-    if (!user && mpData.external_reference) {
-      const userByRef = await User.findById(mpData.external_reference);
-      if (userByRef) {
-        if (this.#subscriptionAlreadyApplied(userByRef, isActive, subscriptionId)) {
-          await this.#sendPremiumSummaryIfActive(userByRef._id, isActive);
-          return true;
-        }
-        userByRef.subscription = {
-          isActive,
-          startDate: isActive ? new Date(mpData.date_created) : userByRef.subscription?.startDate,
-          endDate: null,
+      if (isSubscriptionActive(current)) {
+        user.subscription = {
+          isActive: true,
+          startDate: current.startDate,
+          endDate: MercadoPagoService.computePaidThroughDate(mpData),
           mercadoPagoId: subscriptionId,
-          welcomePending: this.#shouldPendWelcome(userByRef, isActive),
+          cancelledAt: new Date(),
+          welcomePending: false,
         };
-        await this.#saveUserWithRetry(userByRef);
-        await this.#sendPremiumSummaryIfActive(userByRef._id, isActive);
-        console.log(chalk.green(`Suscripción actualizada via external_reference para usuario ${mpData.external_reference}: ${mpData.status}`));
+        await this.#saveUserWithRetry(user);
+        console.log(chalk.green(`Suscripción cancelada por MP para usuario ${user._id}: Premium hasta el fin del período pagado`));
         return true;
       }
-    }
-
-    if (!user) {
-      console.error(chalk.yellow(`No se encontró usuario para suscripción MP: ${subscriptionId}`));
-      return false;
     }
 
     if (this.#subscriptionAlreadyApplied(user, isActive, subscriptionId)) {
@@ -235,9 +250,10 @@ export class SubscriptionService {
 
     user.subscription = {
       isActive,
-      startDate: isActive ? new Date(mpData.date_created) : user.subscription?.startDate,
+      startDate: isActive ? new Date(mpData.date_created) : current?.startDate,
       endDate: null,
       mercadoPagoId: subscriptionId,
+      cancelledAt: null,
       welcomePending: this.#shouldPendWelcome(user, isActive),
     };
     await this.#saveUserWithRetry(user);
@@ -245,5 +261,29 @@ export class SubscriptionService {
 
     console.log(chalk.green(`Suscripción actualizada para usuario ${user._id}: ${mpData.status} → isActive: ${isActive}`));
     return true;
+  }
+
+  static async #handleSubscriptionUpdate(subscriptionId) {
+    const mpData = await MercadoPagoService.getSubscription(subscriptionId);
+
+    let user = await User.findOne({ 'subscription.mercadoPagoId': subscriptionId });
+
+    if (!user && mpData.external_reference) {
+      user = await User.findById(mpData.external_reference);
+
+      // Un aviso de un preapproval anterior no pisa el vigente
+      const currentMpId = user?.subscription?.mercadoPagoId;
+      if (user && mpData.status !== 'authorized' && currentMpId && currentMpId !== subscriptionId) {
+        console.log(chalk.yellow(`Evento ${mpData.status} de preapproval anterior ${subscriptionId} ignorado para usuario ${user._id}`));
+        return true;
+      }
+    }
+
+    if (!user) {
+      console.error(chalk.yellow(`No se encontró usuario para suscripción MP: ${subscriptionId}`));
+      return false;
+    }
+
+    return this.#applyPreapprovalStatus(user, subscriptionId, mpData);
   }
 }
