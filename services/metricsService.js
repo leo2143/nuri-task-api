@@ -12,7 +12,7 @@ import { ErrorHandler } from './helpers/errorHandler.js';
 import { getLocalDayRange, toLocalYmd } from './helpers/dateTime.js';
 import { buildActivityDayPipeline } from './helpers/metricsActivityPipeline.js';
 import { describeStreakTransition } from './helpers/streakDays.js';
-import { PREMIUM_ACCESS_USER_SELECT, hasPremiumAccess, partitionByPremiumVisibility } from './helpers/premiumAccess.js';
+import { PREMIUM_ACCESS_USER_SELECT, activeSubscriptionQuery, hasPremiumAccess, partitionByPremiumVisibility } from './helpers/premiumAccess.js';
 import chalk from 'chalk';
 
 const POPULATE_USER_FIELDS = 'name email';
@@ -242,7 +242,7 @@ export class MetricsService {
       const [totalUsers, subscribedUsers, totalGoals, totalAchievementTemplates, totalAchievementsCompleted] =
         await Promise.all([
           User.countDocuments(),
-          User.countDocuments({ 'subscription.isActive': true }),
+          User.countDocuments(activeSubscriptionQuery()),
           Goal.countDocuments(),
           Achievement.countDocuments(),
           UserAchievement.countDocuments({ status: 'completed' }),

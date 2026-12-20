@@ -1,6 +1,7 @@
 import bcrypt from 'bcrypt';
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
+import { toSubscriptionView } from './premiumAccess.js';
 
 const BCRYPT_SALT_ROUNDS = 10;
 const TOKEN_EXPIRATION = '24h';
@@ -74,11 +75,12 @@ export class UserServiceHelpers {
   }
 
   /**
-   * Quita hash y tokens antes de responder
+   * Quita hash y tokens antes de responder; la suscripción lleva `isActive` calculado
    */
   static sanitizeUser(user) {
     if (!user) return user;
     const plain = typeof user.toObject === 'function' ? user.toObject() : { ...user };
+    if (plain.subscription) plain.subscription = toSubscriptionView(plain.subscription);
     delete plain.password;
     delete plain.resetPasswordToken;
     delete plain.resetPasswordExpires;
@@ -88,7 +90,7 @@ export class UserServiceHelpers {
   }
 
   /**
-   * Como sanitizeUser, para respuestas de inicio de sesión: agrega `hasPassword` y deja de la suscripción solo `isActive`
+   * Como sanitizeUser, para respuestas de inicio de sesión: agrega `hasPassword` y quita de la suscripción las fechas del período y el id de Mercado Pago
    */
   static sanitizeAuthUser(user) {
     if (!user) return user;

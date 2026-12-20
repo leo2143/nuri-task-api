@@ -8,6 +8,7 @@ import Moodboard from '../models/moodboardModel.js';
 import { PushNotificationService } from './pushNotificationService.js';
 import { NotificationService } from './notificationService.js';
 import { FREE_GOALS_LIMIT } from './helpers/goalQuota.js';
+import { activeSubscriptionQuery } from './helpers/premiumAccess.js';
 import { addDaysToYmd, getFloatingDayRange, getLocalDayRange, toLocalYmd } from './helpers/dateTime.js';
 import chalk from 'chalk';
 
@@ -952,7 +953,7 @@ export class ScheduledNotificationService {
     const { start: startOfDay } = this._getDayRange(0, ctx);
     const premiumUsers = await User.find({
       ...this._userScope(ctx, '_id'),
-      $or: [{ 'subscription.isActive': true }, { isAdmin: true }],
+      $or: [activeSubscriptionQuery(), { isAdmin: true }],
     })
       .select('_id subscription.startDate createdAt')
       .lean();
@@ -1031,7 +1032,7 @@ export class ScheduledNotificationService {
     const freeUsers = await User.find({
       ...this._userScope(ctx, '_id'),
       isAdmin: { $ne: true },
-      'subscription.isActive': { $ne: true },
+      $nor: [activeSubscriptionQuery()],
       $or: [{ 'subscription.endDate': null }, { 'subscription.endDate': { $lte: recentCancelCutoff } }],
     })
       .select('_id')
